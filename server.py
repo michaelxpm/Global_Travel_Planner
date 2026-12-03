@@ -1174,5 +1174,6 @@ async def index():
 app.mount("/", StaticFiles(directory=str(BASE_DIR)), name="static")
 
 if __name__ == "__main__":
-    print(f"Global Rail 3D GIS + Live Radar running at http://localhost:{PORT}/")
-    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+    HOST = os.environ.get("HOST", "0.0.0.0" if os.environ.get("RENDER") else "127.0.0.1")
+    print(f"Global Rail 3D GIS + Live Radar running at http://{HOST}:{PORT}/")
+    uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
