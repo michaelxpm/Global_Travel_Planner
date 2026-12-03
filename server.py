@@ -1,7 +1,9 @@
 import asyncio
+import hashlib
 import json
 import math
 import os
+import re
 import socket
 import ssl
 import time
@@ -16,6 +18,7 @@ from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -33,6 +36,15 @@ load_dotenv()
 
 AIS_API_KEY = os.environ.get("AISSTREAM_API_KEY", "").strip()
 PORT = int(os.environ.get("PORT", "8000"))
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini").strip().lower() or "gemini"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip() or "deepseek-chat"
+
+AI_CACHE_DIR = BASE_DIR / "ai_cache"
+DISCOVER_CACHE_PATH = AI_CACHE_DIR / "discover_cache.json"
+GEOCODE_CACHE_PATH = AI_CACHE_DIR / "geocode_cache.json"
 
 def ship_type_label(code):
     if not isinstance(code, int):
@@ -337,10 +349,13 @@ async def lifespan(app: FastAPI):
         except asyncio.CancelledError:
             pass
         save_ship_snapshot()
+        await http_client.aclose()
+        await ai_http_client.aclose()
 
 app = FastAPI(title="Global Rail & Live Radar 3D GIS", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 http_client = httpx.AsyncClient(verify=False, timeout=15.0, headers={"User-Agent": "GlobalRail3D/2.1"})
+ai_http_client = httpx.AsyncClient(verify=False, timeout=45.0, headers={"User-Agent": "GlobalRail3D-AI/1.0"})
 
 @app.get("/api/health")
 async def health():
@@ -613,6 +628,540 @@ async def get_wayback():
         return res
     except Exception as e:
         return {"releases": [], "error": str(e)[:100]}
+
+# ==========================================
+# AI TRAVEL PLANNER STUDIO (GEMINI / DEEPSEEK)
+# ==========================================
+
+def _load_json_dict(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+def _save_json_dict(path: Path, data: dict):
+    try:
+        AI_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:
+        pass
+
+DISCOVER_CACHE: dict = _load_json_dict(DISCOVER_CACHE_PATH)
+GEOCODE_CACHE: dict = _load_json_dict(GEOCODE_CACHE_PATH)
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+def _valid_coord(lat, lon) -> bool:
+    if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+        return False
+    if math.isnan(lat) or math.isnan(lon):
+        return False
+    if abs(lat) > 90 or abs(lon) > 180:
+        return False
+    if abs(lat) < 0.01 and abs(lon) < 0.01:
+        return False
+    return True
+
+class LLMError(Exception):
+    def __init__(self, message: str, status_code: int = 500):
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+def _resolve_provider(req_provider: str | None) -> str:
+    p = (req_provider or LLM_PROVIDER or "gemini").strip().lower()
+    if p == "deepseek" and DEEPSEEK_API_KEY:
+        return "deepseek"
+    if p == "gemini" and GEMINI_API_KEY:
+        return "gemini"
+    if GEMINI_API_KEY:
+        return "gemini"
+    if DEEPSEEK_API_KEY:
+        return "deepseek"
+    raise LLMError("No AI API key configured in .env (GEMINI_API_KEY or DEEPSEEK_API_KEY).", 503)
+
+async def call_llm(messages: list[dict], provider: str | None = None, max_tokens: int = 3072, temperature: float = 0.4) -> tuple[str, str, str]:
+    used_provider = _resolve_provider(provider)
+    if used_provider == "gemini":
+        url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        api_key = GEMINI_API_KEY
+        models = [GEMINI_MODEL]
+        if "gemini-3.1-flash-lite" not in models:
+            models.append("gemini-3.1-flash-lite")
+    else:
+        url = "https://api.deepseek.com/chat/completions"
+        api_key = DEEPSEEK_API_KEY
+        models = [DEEPSEEK_MODEL]
+
+    last_err = LLMError("LLM request failed", 502)
+    for idx, model_name in enumerate(models):
+        try:
+            r = await ai_http_client.post(
+                url,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": model_name,
+                    "messages": messages,
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                },
+            )
+            if r.status_code == 200:
+                data = r.json()
+                choices = data.get("choices") or []
+                content = ((choices[0].get("message") or {}).get("content") or "") if choices else ""
+                if isinstance(content, list):
+                    content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+                return str(content).strip(), used_provider, model_name
+
+            err_msg = f"{used_provider} HTTP {r.status_code}"
+            try:
+                ej = r.json()
+                if isinstance(ej, list) and ej:
+                    ej = ej[0]
+                if isinstance(ej, dict):
+                    err_msg = (ej.get("error") or {}).get("message") or err_msg
+            except Exception:
+                err_msg = r.text[:220] or err_msg
+
+            if r.status_code == 402:
+                raise LLMError(
+                    f"DeepSeek API balance insufficient (HTTP 402). Please top up DeepSeek or switch to Gemini.",
+                    402,
+                )
+            last_err = LLMError(str(err_msg)[:240], r.status_code)
+            if r.status_code in (429, 503) and idx + 1 < len(models):
+                continue
+            raise last_err
+        except LLMError:
+            raise
+        except Exception as e:
+            last_err = LLMError(f"{used_provider} connection error: {str(e)[:160]}", 502)
+            if idx + 1 < len(models):
+                continue
+            raise last_err
+    raise last_err
+
+def parse_llm_json(text: str) -> dict | None:
+    if not text:
+        return None
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.I).strip()
+    try:
+        obj = json.loads(cleaned)
+        if isinstance(obj, dict):
+            return obj
+    except Exception:
+        pass
+    s_idx = cleaned.find("{")
+    e_idx = cleaned.rfind("}")
+    if s_idx != -1 and e_idx > s_idx:
+        try:
+            obj = json.loads(cleaned[s_idx:e_idx + 1])
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            pass
+    return None
+
+async def geocode_place(
+    name: str,
+    city_hint: str = "",
+    fallback_lat=None,
+    fallback_lon=None,
+) -> tuple[float | None, float | None, bool]:
+    """Returns (lat, lon, cache_updated)."""
+    clean_name = re.sub(r"\s*\([^)]*\)", "", str(name or "")).strip() or str(name or "").strip()
+    if not clean_name:
+        if _valid_coord(fallback_lat, fallback_lon):
+            return round(float(fallback_lat), 5), round(float(fallback_lon), 5), False
+        return None, None, False
+
+    query = f"{clean_name}, {city_hint}".strip(", ") if city_hint and city_hint.lower() not in clean_name.lower() else clean_name
+    ck = query.lower()
+    plat, plon = None, None
+    cache_updated = False
+
+    cached = GEOCODE_CACHE.get(ck)
+    if isinstance(cached, dict) and _valid_coord(cached.get("lat"), cached.get("lon")):
+        plat, plon = float(cached["lat"]), float(cached["lon"])
+    else:
+        try:
+            r = await ai_http_client.get(
+                f"https://photon.komoot.io/api/?q={urllib.parse.quote(query)}&limit=3",
+                timeout=7.0,
+            )
+            if r.status_code == 200:
+                feats = (r.json() or {}).get("features") or []
+                for f in feats:
+                    coords = (f.get("geometry") or {}).get("coordinates") or []
+                    if len(coords) >= 2 and _valid_coord(coords[1], coords[0]):
+                        plat, plon = float(coords[1]), float(coords[0])
+                        GEOCODE_CACHE[ck] = {"lat": round(plat, 5), "lon": round(plon, 5)}
+                        cache_updated = True
+                        break
+        except Exception:
+            pass
+
+    has_fb = _valid_coord(fallback_lat, fallback_lon)
+    if plat is not None and plon is not None:
+        if has_fb and _haversine_km(plat, plon, float(fallback_lat), float(fallback_lon)) > 200.0:
+            return round(float(fallback_lat), 5), round(float(fallback_lon), 5), cache_updated
+        return round(plat, 5), round(plon, 5), cache_updated
+
+    if has_fb:
+        return round(float(fallback_lat), 5), round(float(fallback_lon), 5), cache_updated
+    return None, None, cache_updated
+
+async def geocode_places_batch(items: list[dict], city_hint: str = "") -> list[dict]:
+    sem = asyncio.Semaphore(5)
+    any_cache_dirty = False
+
+    async def worker(item: dict) -> dict | None:
+        nonlocal any_cache_dirty
+        async with sem:
+            name = str(item.get("name") or item.get("local_name") or "").strip()
+            item_city = str(item.get("city") or city_hint or "").strip()
+            lat, lon, dirty = await geocode_place(
+                name,
+                city_hint=item_city,
+                fallback_lat=item.get("lat"),
+                fallback_lon=item.get("lon"),
+            )
+            if dirty:
+                any_cache_dirty = True
+            if lat is None or lon is None:
+                return None
+            out = dict(item)
+            out["lat"] = lat
+            out["lon"] = lon
+            return out
+
+    results = await asyncio.gather(*(worker(dict(it)) for it in items if isinstance(it, dict)))
+    if any_cache_dirty:
+        _save_json_dict(GEOCODE_CACHE_PATH, GEOCODE_CACHE)
+    return [r for r in results if r is not None]
+
+class AiChatRequest(BaseModel):
+    message: str
+    history: list[dict] = []
+    trip: dict = {}
+    active_day_idx: int = 0
+    lang: str = "zh"
+    provider: str | None = None
+
+class AiExtractRequest(BaseModel):
+    text: str
+    city_hint: str = ""
+    lang: str = "zh"
+    provider: str | None = None
+
+class AiDiscoverRequest(BaseModel):
+    destination: str
+    vibes: list[str] = []
+    niche_prompt: str = ""
+    lang: str = "zh"
+    provider: str | None = None
+    force_refresh: bool = False
+
+@app.get("/api/ai/status")
+async def ai_status():
+    return {
+        "ok": True,
+        "configured": bool(GEMINI_API_KEY or DEEPSEEK_API_KEY),
+        "default_provider": LLM_PROVIDER,
+        "providers": {
+            "gemini": {"configured": bool(GEMINI_API_KEY), "model": GEMINI_MODEL},
+            "deepseek": {"configured": bool(DEEPSEEK_API_KEY), "model": DEEPSEEK_MODEL},
+        },
+    }
+
+@app.post("/api/ai/chat")
+async def ai_chat(req: AiChatRequest):
+    msg_text = (req.message or "").strip()
+    if not msg_text:
+        return JSONResponse({"ok": False, "error": "Empty message"}, status_code=400)
+
+    days = (req.trip or {}).get("days") or []
+    trip_lines = [
+        f"Title: {(req.trip or {}).get('title', 'My Trip')} | Currency: {(req.trip or {}).get('currency', 'USD')} | Active Day Index: {req.active_day_idx}"
+    ]
+    count_stops = 0
+    for idx, d in enumerate(days[:8]):
+        stops = d.get("stops") or []
+        parts = []
+        for s in stops[:8]:
+            count_stops += 1
+            parts.append(f"{s.get('name')} ({s.get('category', 'sight')})")
+            if count_stops >= 30:
+                break
+        trip_lines.append(f"Day {idx + 1} [{d.get('title', f'Day {idx+1}')}]: " + (" -> ".join(parts) if parts else "(empty)"))
+    trip_summary = "\n".join(trip_lines)
+
+    lang_instr = "Respond in concise Simplified Chinese." if req.lang == "zh" else "Respond in concise English."
+    sys_prompt = f"""You are the Agentic AI Travel Planner embedded in an interactive Global Rail & Travel 3D Map web app.
+{lang_instr}
+
+Current user itinerary:
+{trip_summary}
+
+You MUST output ONLY valid JSON (no markdown wrapping) with this schema:
+{{
+  "reply": "Friendly, helpful answer or travel advice referencing real places.",
+  "action": null OR one of:
+    1) {{ "type": "add_stops", "label": "Short button label", "day_index": 0, "stops": [ {{ "name": "Real Place Name, City", "category": "sight|station|hotel|airport|food", "modeFromPrev": "hsr|flight|drive|metro", "cost": 0, "note": "Short tip", "lat": 0.0, "lon": 0.0 }} ] }}
+    2) {{ "type": "replace_trip", "label": "Short button label", "trip_title": "Trip Title", "currency": "USD|CNY|AED|EUR|SGD", "days": [ {{ "title": "Day 1 · City", "stops": [ {{ "name": "Real Place Name", "category": "sight|station|hotel|airport|food", "modeFromPrev": "hsr|flight|drive|metro", "cost": 0, "note": "Short tip", "lat": 0.0, "lon": 0.0 }} ] }} ] }}
+    3) {{ "type": "optimize_day", "label": "Short button label", "day_index": 0, "stops": [ ...reordered/improved stops for that day with lat/lon... ] }}
+    4) {{ "type": "fly_to", "label": "Short button label", "center": [lon, lat], "zoom": 12 }}
+}}
+
+Rules:
+- Only populate "action" when the user asks to plan, build, add, modify, optimize, or focus the map/trip. For pure Q&A, set "action": null.
+- Always provide realistic WGS84 numeric coordinates ("lat", "lon") for every stop AND check that "center" is [longitude, latitude].
+- Keep stop names recognizable by OpenStreetMap/Photon (include city when helpful)."""
+
+    messages = [{"role": "system", "content": sys_prompt}]
+    for h in (req.history or [])[-8:]:
+        role = h.get("role")
+        content = str(h.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content[:2000]})
+    messages.append({"role": "user", "content": msg_text})
+
+    try:
+        raw, used_p, used_m = await call_llm(messages, provider=req.provider, max_tokens=3072, temperature=0.4)
+    except LLMError as e:
+        return JSONResponse({"ok": False, "error": e.message}, status_code=e.status_code)
+
+    parsed = parse_llm_json(raw)
+    if not parsed:
+        return {"ok": True, "reply": raw, "action": None, "provider": used_p, "model": used_m}
+
+    reply = str(parsed.get("reply") or raw).strip()
+    action = parsed.get("action")
+    if isinstance(action, dict):
+        atype = action.get("type")
+        if atype in ("add_stops", "optimize_day") and isinstance(action.get("stops"), list):
+            action["stops"] = await geocode_places_batch(action["stops"])
+        elif atype == "replace_trip" and isinstance(action.get("days"), list):
+            flat_refs = []
+            for d_i, d in enumerate(action["days"]):
+                for s_i, s in enumerate(d.get("stops") or []):
+                    if isinstance(s, dict):
+                        sc = dict(s)
+                        sc["_d"] = d_i
+                        sc["_s"] = s_i
+                        flat_refs.append(sc)
+            geocoded = await geocode_places_batch(flat_refs)
+            by_day: dict[int, list[dict]] = {}
+            for item in geocoded:
+                di = int(item.pop("_d", 0))
+                item.pop("_s", None)
+                by_day.setdefault(di, []).append(item)
+            new_days = []
+            for d_i, d in enumerate(action["days"]):
+                stops_clean = by_day.get(d_i, [])
+                if stops_clean:
+                    new_days.append({"title": d.get("title") or f"Day {d_i + 1}", "stops": stops_clean})
+            action["days"] = new_days
+    else:
+        action = None
+
+    return {"ok": True, "reply": reply, "action": action, "provider": used_p, "model": used_m}
+
+@app.post("/api/ai/extract_places")
+async def ai_extract_places(req: AiExtractRequest):
+    text = (req.text or "").strip()[:15000]
+    if len(text) < 5:
+        return JSONResponse({"ok": False, "error": "Please paste some travel notes or post text first."}, status_code=400)
+
+    city_hint = (req.city_hint or "").strip()
+    lang_instr = "Write summary & notes in Simplified Chinese." if req.lang == "zh" else "Write summary & notes in English."
+    sys_prompt = f"""Extract all concrete travel locations, landmarks, restaurants, stations, hotels, and viewpoints mentioned in the user's pasted social post / travel notes.
+{lang_instr}
+Return ONLY valid JSON:
+{{
+  "city_detected": "Primary city or region name",
+  "summary": "1-sentence summary of the extracted route/notes",
+  "places": [
+    {{
+      "name": "Specific searchable place name",
+      "city": "City name",
+      "category": "sight|station|hotel|airport|food",
+      "day_hint": 1,
+      "tier": 1,
+      "note": "Why it was recommended in the text (max 15 words)",
+      "lat": 0.0,
+      "lon": 0.0
+    }}
+  ]
+}}
+Rules:
+- tier: 1 = core highlight emphasized strongly, 2 = solid stop, 3 = optional/casual mention.
+- Deduplicate repeated mentions of the same place.
+- Include realistic WGS84 "lat" and "lon" estimates alongside searchable names (skip city name placeholders without a specific venue)."""
+
+    user_msg = f"City hint: {city_hint or 'Auto-detect'}\n\nPasted notes:\n{text}"
+    try:
+        raw, used_p, used_m = await call_llm(
+            [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+            provider=req.provider,
+            max_tokens=3072,
+            temperature=0.2,
+        )
+    except LLMError as e:
+        return JSONResponse({"ok": False, "error": e.message}, status_code=e.status_code)
+
+    parsed = parse_llm_json(raw)
+    if not parsed or not isinstance(parsed.get("places"), list):
+        return JSONResponse({"ok": False, "error": "Could not parse structured places from AI response."}, status_code=502)
+
+    detected_city = str(parsed.get("city_detected") or city_hint).strip()
+    geocoded = await geocode_places_batch(parsed["places"][:35], city_hint=detected_city)
+
+    # Deduplicate nearby identical places
+    deduped: list[dict] = []
+    seen_names: set[str] = set()
+    for p in geocoded:
+        key_n = re.sub(r"[\W_]+", "", str(p.get("name") or "").lower())
+        if not key_n or key_n in seen_names:
+            continue
+        seen_names.add(key_n)
+        p["tier"] = int(p.get("tier") or 2) if str(p.get("tier")).isdigit() else 2
+        p["tier"] = max(1, min(3, p["tier"]))
+        p["day_hint"] = int(p.get("day_hint") or 1) if str(p.get("day_hint")).isdigit() else 1
+        deduped.append(p)
+
+    return {
+        "ok": True,
+        "city_detected": detected_city,
+        "summary": str(parsed.get("summary") or "").strip(),
+        "places": deduped,
+        "provider": used_p,
+        "model": used_m,
+    }
+
+@app.post("/api/ai/discover")
+async def ai_discover(req: AiDiscoverRequest):
+    dest = (req.destination or "").strip()
+    if len(dest) < 2:
+        return JSONResponse({"ok": False, "error": "Please enter a destination city or region."}, status_code=400)
+
+    vibes = sorted({str(v).strip().lower() for v in (req.vibes or []) if str(v).strip()})
+    niche = (req.niche_prompt or "").strip()
+    lang = (req.lang or "zh").strip().lower()
+    raw_key = json.dumps({"d": dest.lower(), "v": vibes, "n": niche.lower(), "l": lang}, sort_keys=True)
+    cache_key = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:24]
+
+    if not req.force_refresh and cache_key in DISCOVER_CACHE:
+        cached = dict(DISCOVER_CACHE[cache_key])
+        cached["cached"] = True
+        return cached
+
+    lang_instr = "Write names (e.g. 中文名 (English/Local Name)), tags, and 'why' descriptions in Simplified Chinese." if lang == "zh" else "Write names, tags, and 'why' descriptions in English."
+    vibe_text = ", ".join(vibes) if vibes else "balanced city highlights & local culture"
+    niche_text = niche if niche else "none specified"
+
+    sys_prompt = f"""You are a deeply knowledgeable local travel curator. Recommend real, physically existing places to visit in/around "{dest}" tailored to the traveler's vibes AND free-text niche lens.
+{lang_instr}
+
+Output ONLY valid JSON:
+{{
+  "destination": "{dest}",
+  "center": [longitude, latitude],
+  "places": [
+    {{
+      "name": "Place Name",
+      "local_name": "English or OSM searchable name",
+      "tier": 1,
+      "category": "sight|station|hotel|airport|food",
+      "tags": ["Tag1", "Tag2"],
+      "why": "1 concise sentence explaining why this fits the user's interest",
+      "est_cost": 0,
+      "lat": 0.0,
+      "lon": 0.0
+    }}
+  ]
+}}
+
+STRICT TIER QUOTAS (aim for 18 to 21 distinct real places total):
+- tier: 1 (~6 places): Absolute Must-See iconic landmarks everyone talks about + flagship icons matching the user's vibes.
+- tier: 2 (~6-7 places): Popular well-loved spots, scenic transit rides, classic neighborhoods, top museums/markets.
+- tier: 3 (~6-8 places): Hidden gems & Deep Niche Spots specifically curated for Vibes=[{vibe_text}] and Niche Lens="{niche_text}" (e.g., iconic bridges, historic rail hubs, plane-spotting decks, double-decker scenic bus routes, quiet local tea/coffee alleys, industrial heritage, sunset viewpoints — only if real and relevant!).
+- Provide accurate WGS84 "lat" and "lon" and searchable "local_name" for every place."""
+
+    user_msg = f"Destination: {dest}\nSelected vibes: {vibe_text}\nNiche interest lens: {niche_text}\nGenerate the 3-tier curated place list."
+    try:
+        raw, used_p, used_m = await call_llm(
+            [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
+            provider=req.provider,
+            max_tokens=3072,
+            temperature=0.45,
+        )
+    except LLMError as e:
+        return JSONResponse({"ok": False, "error": e.message}, status_code=e.status_code)
+
+    parsed = parse_llm_json(raw)
+    if not parsed or not isinstance(parsed.get("places"), list):
+        return JSONResponse({"ok": False, "error": "Could not parse AI discovery response."}, status_code=502)
+
+    items = []
+    for p in parsed["places"][:24]:
+        if isinstance(p, dict):
+            it = dict(p)
+            it["_display_name"] = str(p.get("name") or "").strip()
+            # Use local_name for Photon lookup if provided, preserving display name afterward
+            if p.get("local_name"):
+                it["name"] = str(p["local_name"]).strip()
+            items.append(it)
+
+    geocoded = await geocode_places_batch(items, city_hint=dest)
+    cleaned_places: list[dict] = []
+    seen: set[str] = set()
+    for p in geocoded:
+        disp = p.pop("_display_name", "") or p.get("name") or ""
+        p["name"] = disp
+        k = re.sub(r"[\W_]+", "", disp.lower())
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        tier = p.get("tier")
+        p["tier"] = max(1, min(3, int(tier))) if isinstance(tier, (int, float)) or (isinstance(tier, str) and tier.isdigit()) else 2
+        cleaned_places.append(p)
+
+    center = parsed.get("center")
+    if not (isinstance(center, list) and len(center) == 2 and _valid_coord(center[1], center[0])):
+        if cleaned_places:
+            avg_lon = sum(x["lon"] for x in cleaned_places) / len(cleaned_places)
+            avg_lat = sum(x["lat"] for x in cleaned_places) / len(cleaned_places)
+            center = [round(avg_lon, 5), round(avg_lat, 5)]
+        else:
+            center = None
+
+    resp = {
+        "ok": True,
+        "destination": str(parsed.get("destination") or dest),
+        "center": center,
+        "places": cleaned_places,
+        "cached": False,
+        "provider": used_p,
+        "model": used_m,
+    }
+    if cleaned_places:
+        DISCOVER_CACHE[cache_key] = resp
+        _save_json_dict(DISCOVER_CACHE_PATH, DISCOVER_CACHE)
+    return resp
 
 @app.get("/")
 async def index():

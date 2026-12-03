@@ -10,3 +10,4 @@ __pycache__/
 # Runtime cache
 ships_snapshot.json
 ships_snapshot.json.tmp
+ai_cache/
