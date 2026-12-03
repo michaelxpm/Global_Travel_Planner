@@ -64,16 +64,18 @@
         <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-slate-300 inline-block"></span>
         <span data-zh="✨ AI 助手" data-en="✨ AI Studio"></span>
       </button>
-      <span class="hidden xl:inline text-slate-600">|</span>
-      <span class="hidden xl:inline text-slate-400 text-[10px]" data-zh="一键模板:" data-en="Templates:"></span>
-      <button data-tpl="uae_3d" class="tpl-btn hidden lg:inline-flex px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600/80 text-amber-300 hover:text-white transition cursor-pointer" data-zh="🇦🇪 阿联酋3日铁路游" data-en="🇦🇪 UAE 3-Day Rail"></button>
-      <button data-tpl="cn_3d"  class="tpl-btn hidden lg:inline-flex px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600/80 text-rose-300 hover:text-white transition cursor-pointer" data-zh="🇨🇳 京广高铁3日游" data-en="🇨🇳 BJ–GZ HSR 3-Day"></button>
-      <button data-tpl="eu_3d"  class="tpl-btn hidden lg:inline-flex px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600/80 text-emerald-300 hover:text-white transition cursor-pointer" data-zh="🇨🇭 阿尔卑斯铁路游" data-en="🇨🇭 Alps Rail 3-Day"></button>
+      <span id="top-tpl-wrap" class="hidden items-center gap-1.5">
+        <span class="hidden xl:inline text-slate-600">|</span>
+        <span class="hidden xl:inline text-slate-400 text-[10px]" data-zh="一键模板:" data-en="Templates:"></span>
+        <button data-tpl="uae_3d" class="tpl-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600/80 text-amber-300 hover:text-white transition cursor-pointer" data-zh="🇦🇪 阿联酋3日铁路游" data-en="🇦🇪 UAE 3-Day Rail"></button>
+        <button data-tpl="cn_3d"  class="tpl-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600/80 text-rose-300 hover:text-white transition cursor-pointer" data-zh="🇨🇳 京广高铁3日游" data-en="🇨🇳 BJ–GZ HSR 3-Day"></button>
+        <button data-tpl="eu_3d"  class="tpl-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600/80 text-emerald-300 hover:text-white transition cursor-pointer" data-zh="🇨🇭 阿尔卑斯铁路游" data-en="🇨🇭 Alps Rail 3-Day"></button>
+      </span>
     </div>
   </div>
 
-  <!-- Left Dockable AI Travel Studio Drawer -->
-  <aside id="ai-drawer" class="hidden glass fixed left-3 top-[106px] bottom-[132px] max-h-[calc(100vh-242px)] w-[355px] sm:w-[405px] z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+  <!-- Left Dockable AI Travel Studio Drawer (Open by default in Discovery Focus Mode) -->
+  <aside id="ai-drawer" class="glass fixed left-3 top-[106px] bottom-[150px] max-h-[calc(100vh-260px)] w-[355px] sm:w-[405px] z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
     <!-- AI Studio Header -->
     <div class="px-3 py-2 border-b border-slate-700/70 flex items-center justify-between gap-2 bg-slate-900/70">
       <div class="flex items-center gap-1.5 min-w-0">
@@ -181,8 +183,8 @@
   <!-- Toast Banner -->
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold shadow-2xl"></div>
 
-  <!-- Right Itinerary Sidebar -->
-  <aside id="sidebar" class="glass fixed top-3 right-3 bottom-3 w-[360px] sm:w-[410px] z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+  <!-- Right Itinerary Sidebar (Hidden by default so user starts in Discovery Focus Mode) -->
+  <aside id="sidebar" class="hidden glass fixed top-3 right-3 bottom-3 w-[360px] sm:w-[410px] z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
     <!-- Header with Cross-Mode Navigation -->
     <div class="px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
@@ -292,7 +294,12 @@
     </div>
   </aside>
 
-  <button id="btn-expand" class="hidden glass fixed top-3 right-3 z-20 px-3 py-2 rounded-lg text-xs font-semibold shadow-xl cursor-pointer hover:bg-amber-600">☰ Planner</button>
+  <div id="top-right-mini" class="glass fixed top-3 right-3 z-20 px-2 py-1.5 rounded-xl shadow-xl flex items-center gap-1.5 text-[11px]">
+    <a href="index.html" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200" title="Mode Chooser">🏠</a>
+    <a href="global_rail_3d.html" class="px-2 py-1 rounded-lg bg-sky-700/80 hover:bg-sky-600 text-white font-medium" data-zh="🛰️ 实时探索" data-en="🛰️ Explorer"></a>
+    <button id="btn-lang-mini" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-semibold text-amber-300 cursor-pointer">English</button>
+    <button id="btn-expand" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer" data-zh="🧳 路线规划" data-en="🧳 Route Planner"></button>
+  </div>
 
   <script>
     // ==============================
@@ -643,8 +650,9 @@
       });
 
       updateMapSources();
+      if (typeof syncTripLayerVisibility === 'function') syncTripLayerVisibility();
       if (typeof updateDiscoverMapLayer === 'function') updateDiscoverMapLayer();
-      fitTripBounds();
+      if (!document.getElementById('sidebar').classList.contains('hidden')) fitTripBounds();
     }
 
     map.on('style.load', initPlannerLayers);
@@ -1183,21 +1191,45 @@
       });
     });
 
-    // Language & Sidebar Collapse
+    // Language & Sidebar Collapse / Discovery Focus Mode
+    function syncTripLayerVisibility() {
+      if (!mapReady) return;
+      const show = !document.getElementById('sidebar').classList.contains('hidden');
+      const vis = show ? 'visible' : 'none';
+      ['trip-lines-solid', 'trip-lines-flight', 'trip-stops-circle', 'trip-stops-num', 'trip-stops-lbl'].forEach(id => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+      });
+    }
+
     function applyLang() {
       document.querySelectorAll('[data-zh][data-en]').forEach(el => { el.textContent = el.dataset[lang]; });
       document.querySelectorAll('[data-ph-zh][data-ph-en]').forEach(el => {
         el.placeholder = lang === 'zh' ? el.dataset.phZh : el.dataset.phEn;
       });
-      document.getElementById('btn-lang').textContent = lang === 'zh' ? 'English' : '中文';
+      const toggleTxt = lang === 'zh' ? 'English' : '中文';
+      document.getElementById('btn-lang').textContent = toggleTxt;
+      const miniLang = document.getElementById('btn-lang-mini');
+      if (miniLang) miniLang.textContent = toggleTxt;
       localStorage.setItem(LANG_KEY, lang);
       renderAll(false);
       if (typeof renderDiscoverList === 'function') renderDiscoverList();
       if (typeof renderPasteList === 'function') renderPasteList();
     }
     document.getElementById('btn-lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); });
-    document.getElementById('btn-collapse').addEventListener('click', () => { document.getElementById('sidebar').classList.add('hidden'); document.getElementById('btn-expand').classList.remove('hidden'); });
-    document.getElementById('btn-expand').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('hidden'); document.getElementById('btn-expand').classList.add('hidden'); });
+    document.getElementById('btn-lang-mini').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); });
+    document.getElementById('btn-collapse').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('hidden');
+      document.getElementById('top-right-mini').classList.remove('hidden');
+      document.getElementById('top-tpl-wrap').className = 'hidden items-center gap-1.5';
+      syncTripLayerVisibility();
+    });
+    document.getElementById('btn-expand').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('hidden');
+      document.getElementById('top-right-mini').classList.add('hidden');
+      document.getElementById('top-tpl-wrap').className = 'hidden lg:inline-flex items-center gap-1.5';
+      syncTripLayerVisibility();
+      fitTripBounds();
+    });
 
     // ==============================
     // 9. AI TRAVEL STUDIO (CHATBOX, DISCOVERY, PASTE-TO-MAP)
@@ -1564,7 +1596,8 @@
         if (aiDiscoverPlaces.length) {
           const b = new maplibregl.LngLatBounds();
           aiDiscoverPlaces.forEach(p => b.extend([p.lon, p.lat]));
-          map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: 430 }, maxZoom: 13, duration: 950 });
+          const rPad = document.getElementById('sidebar').classList.contains('hidden') ? 60 : 430;
+          map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: rPad }, maxZoom: 13, duration: 950 });
         } else if (Array.isArray(d.center) && d.center.length === 2) {
           map.flyTo({ center: d.center, zoom: 11.5, duration: 900 });
         }
@@ -1645,7 +1678,8 @@
         if (aiDiscoverPlaces.length) {
           const b = new maplibregl.LngLatBounds();
           aiDiscoverPlaces.forEach(p => b.extend([p.lon, p.lat]));
-          map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: 430 }, maxZoom: 13, duration: 950 });
+          const rPad = document.getElementById('sidebar').classList.contains('hidden') ? 60 : 430;
+          map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: rPad }, maxZoom: 13, duration: 950 });
         }
       } catch (e) {
         showToast(`⚠️ ${e.message}`);
@@ -1687,6 +1721,7 @@
       showToast(lang === 'zh' ? `✅ 已导入 ${aiPastePlaces.length} 个提取地点！` : `✅ Added ${aiPastePlaces.length} extracted spots!`);
     });
 
+    switchAiTab('discover');
     fetchAiStatus();
     applyLang();
   </script>
