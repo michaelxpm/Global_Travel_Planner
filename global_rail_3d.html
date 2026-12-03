@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Rail 3D Digital Twin & Live Radar GIS | 全球 3D 铁路与实时空海铁雷达</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: #020617; }
+    #map { height: 100%; width: 100%; }
+    .glass {
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
+    .maplibregl-ctrl-scale {
+      background: rgba(15, 23, 42, 0.86) !important;
+      color: #f8fafc !important;
+      border-color: #38bdf8 !important;
+      font-size: 10.5px !important;
+      font-weight: 600 !important;
+      padding: 1px 6px !important;
+    }
+    .maplibregl-popup-content {
+      background: rgba(15, 23, 42, 0.96) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px !important;
+      padding: 8px 10px !important;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65) !important;
+    }
+    .maplibregl-popup-tip { border-top-color: rgba(15, 23, 42, 0.96) !important; }
+  </style>
+</head>
+<body class="relative text-slate-100">
+
+  <!-- Fullscreen 3D WebGL Map -->
+  <div id="map"></div>
+
+  <!-- Top-Left Universal Search + Quick Jump Bar -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-420px)]">
+    <div class="glass rounded-xl p-1.5 shadow-2xl w-80 sm:w-[440px] relative">
+      <div class="flex items-center gap-1.5">
+        <span class="pl-2 text-slate-400 text-sm">🔍</span>
+        <input id="search-input" type="text" autocomplete="off"
+          class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 py-1.5 px-1 focus:outline-none"
+          placeholder="搜索全球任意地点/车站/工程/景点（中英文）..." />
+        <button id="btn-search-clear" class="hidden px-2 py-1 text-xs text-slate-400 hover:text-white cursor-pointer">✕</button>
+        <button id="btn-search-go" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white cursor-pointer" data-zh="搜索" data-en="Search"></button>
+      </div>
+      <div id="search-results" class="hidden mt-1.5 max-h-72 overflow-y-auto custom-scroll border-t border-slate-700/80 pt-1 space-y-0.5 text-xs"></div>
+    </div>
+
+    <!-- Quick Global Camera Pills -->
+    <div class="glass rounded-xl px-2.5 py-1.5 shadow-xl hidden lg:flex flex-wrap items-center gap-1 text-[11px]">
+      <button data-focus="dubai"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 transition cursor-pointer font-semibold text-amber-300" data-zh="🇦🇪 迪拜" data-en="🇦🇪 Dubai"></button>
+      <button data-focus="abudhabi" class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 transition cursor-pointer text-amber-200" data-zh="阿布扎比" data-en="Abu Dhabi"></button>
+      <button data-focus="doha"   class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600 transition cursor-pointer text-rose-300" data-zh="🇶🇦 多哈" data-en="🇶🇦 Doha"></button>
+      <button data-focus="saudi"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 transition cursor-pointer text-emerald-300" data-zh="🇸🇦 沙特/NEOM" data-en="🇸🇦 Saudi"></button>
+      <span class="text-slate-600">|</span>
+      <button data-focus="sg"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600 transition cursor-pointer font-semibold text-rose-300" data-zh="🇸🇬 新加坡" data-en="🇸🇬 SG"></button>
+      <button data-focus="china"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-red-600 transition cursor-pointer font-semibold text-red-300" data-zh="🇨🇳 中国" data-en="🇨🇳 China"></button>
+      <button data-focus="wuhan"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 transition cursor-pointer" data-zh="武汉" data-en="Wuhan"></button>
+      <button data-focus="gz"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 transition cursor-pointer" data-zh="广深港" data-en="GZ/HK"></button>
+      <span class="text-slate-600">|</span>
+      <button data-focus="eu"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 transition cursor-pointer font-semibold text-emerald-300" data-zh="🇪🇺 欧洲" data-en="🇪🇺 Europe"></button>
+      <button data-focus="alps"   class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 transition cursor-pointer" data-zh="🇨🇭 阿尔卑斯3D" data-en="🇨🇭 Alps 3D"></button>
+      <button data-focus="us"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-blue-600 transition cursor-pointer font-semibold text-blue-300" data-zh="🇺🇸 美国" data-en="🇺🇸 US"></button>
+      <button data-focus="bay"    class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 transition cursor-pointer" data-zh="旧金山湾区" data-en="Bay Area"></button>
+    </div>
+  </div>
+
+  <!-- Bottom-Center Floating Time Machine & 3D Fly-Along Bar -->
+  <div id="bottom-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-none">
+    <!-- Historical Satellite Time Machine (hidden until enabled) -->
+    <div id="wayback-bar" class="hidden pointer-events-auto glass rounded-xl px-4 py-2 shadow-2xl flex items-center gap-3 text-xs">
+      <span class="font-semibold text-amber-300 whitespace-nowrap" data-zh="🕰️ 历史卫星时光机" data-en="🕰️ Satellite Time Machine"></span>
+      <input id="wayback-slider" type="range" min="0" max="10" value="10" class="w-48 sm:w-64 accent-amber-400 cursor-pointer" />
+      <span id="wayback-label" class="font-mono font-bold text-white min-w-[82px] text-center bg-slate-800 px-2 py-0.5 rounded">Latest</span>
+      <button id="btn-wayback-close" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+    </div>
+
+    <!-- 3D Fly-Along Tour Bar (hidden until started) -->
+    <div id="tour-bar" class="hidden pointer-events-auto glass rounded-xl px-4 py-2 shadow-2xl flex items-center gap-3 text-xs">
+      <span id="tour-title" class="font-semibold text-sky-300">🎥 3D Fly-Along</span>
+      <div class="w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="tour-prog" class="h-full bg-sky-400 w-0"></div></div>
+      <button id="btn-tour-pause" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 cursor-pointer">⏸</button>
+      <button id="btn-tour-stop" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">■</button>
+    </div>
+  </div>
+
+  <!-- Right Control Sidebar -->
+  <aside id="sidebar" class="glass fixed top-3 right-3 bottom-3 w-80 sm:w-96 z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+    <!-- Header -->
+    <div class="px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <span class="text-sm font-bold truncate" data-zh="全球 3D 铁路 & 实时雷达" data-en="Global 3D Rail & Live Radar"></span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <a href="index.html" class="px-2 py-1 text-[11px] rounded bg-slate-800 hover:bg-slate-700 text-slate-200" title="Mode Chooser">🏠</a>
+        <a href="planner.html" class="px-2 py-1 text-[11px] rounded bg-amber-600/85 hover:bg-amber-500 text-white font-semibold" data-zh="🧳 规划" data-en="🧳 Plan"></a>
+        <a href="bay_area_map_pro.html" class="px-2 py-1 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300" title="Classic 2D Version">2D版</a>
+        <button id="btn-lang" class="px-2 py-1 text-xs font-semibold rounded bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">English</button>
+        <button id="btn-collapse" class="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">»</button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3 text-xs">
+      <!-- Info Card -->
+      <div id="info-card" class="rounded-lg bg-slate-900/95 border border-sky-500/40 overflow-hidden shadow-lg">
+        <div id="info-photo-wrap" class="hidden relative w-full h-36 bg-slate-950 overflow-hidden border-b border-slate-800">
+          <img id="info-photo" src="" alt="" class="w-full h-full object-cover" />
+          <div id="info-photo-cap" class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/90 to-transparent px-2.5 py-1 text-[10px] text-slate-300"></div>
+        </div>
+        <div class="p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="info-tag" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300">3D WebGL Digital Twin</span>
+            <span id="info-hint" class="text-[10px] text-slate-400"></span>
+          </div>
+          <h3 id="info-title" class="text-sm font-bold text-white"></h3>
+          <p id="info-body" class="text-xs leading-relaxed text-slate-300"></p>
+          <div id="info-meta" class="hidden space-y-1 pt-1 text-[11px]"></div>
+          <div id="info-links" class="hidden flex flex-wrap gap-1.5 pt-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 3D View, Time Machine & Fly-Along Controls -->
+      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/80 space-y-2">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-300" data-zh="🎮 3D 视角 · 时光机 · 沿线漫游" data-en="🎮 3D View · Time Machine · Fly-Along"></div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-tilt-3d" class="px-2 py-1.5 rounded bg-sky-600/80 hover:bg-sky-500 text-white font-semibold cursor-pointer" data-zh="🧭 3D 倾斜" data-en="🧭 3D Tilt"></button>
+          <button id="btn-flat-2d" class="px-2 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer" data-zh="📐 2D 正射" data-en="📐 2D Flat"></button>
+          <button id="btn-wayback" class="px-2 py-1.5 rounded bg-amber-600/80 hover:bg-amber-500 text-white font-semibold cursor-pointer" data-zh="🕰️ 时光机" data-en="🕰️ Wayback"></button>
+        </div>
+        <label class="flex items-center justify-between pt-0.5 cursor-pointer">
+          <span class="flex items-center gap-2"><input type="checkbox" id="chk-3d-bldg" checked class="accent-sky-400 w-3.5 h-3.5" /><span data-zh="🏙️ 3D 立体建筑 (全球 · 放大至街区可见)" data-en="🏙️ 3D Buildings (Global · Zoom 13+)"></span></span>
+          <button id="btn-demo-sg3d" class="px-1.5 py-0.5 rounded bg-emerald-600/80 hover:bg-emerald-500 text-[10px] text-white font-semibold cursor-pointer" data-zh="试看新加坡3D" data-en="Demo SG 3D"></button>
+        </label>
+        <label class="flex items-center justify-between pt-0.5 cursor-pointer">
+          <span class="flex items-center gap-2"><input type="checkbox" id="chk-terrain" class="accent-emerald-400 w-3.5 h-3.5" /><span data-zh="⛰️ 3D 山脉地形起伏（看山地时开启更流畅）" data-en="⛰️ 3D Mountain Terrain (Toggle for Mountains)"></span></span>
+          <span class="text-[10px] text-slate-400">DEM</span>
+        </label>
+        <div class="flex items-center gap-1.5 pt-1">
+          <select id="tour-select" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-100">
+            <option value="uae_hsr">🇦🇪 阿布扎比 ↔ 迪拜 350km/h 高铁走廊</option>
+            <option value="dubai_red">🇦🇪 迪拜地铁红线 (DXB → 哈利法塔 → 码头)</option>
+            <option value="jingguang">🇨🇳 京广高铁 (武汉站 → 长沙 → 广州南)</option>
+            <option value="sg_nsl">🇸🇬 新加坡全景 (樟宜 → 滨海湾 → 兀兰)</option>
+            <option value="alps_sbb">🇨🇭 阿尔卑斯圣哥达铁路 (苏黎世 → 米兰 3D)</option>
+            <option value="us_acela">🇺🇸 美国东北走廊 Acela (纽约 → 华盛顿)</option>
+            <option value="ca_caltrain">🇺🇸 加州半岛 Caltrain (旧金山 → 硅谷)</option>
+          </select>
+          <button id="btn-tour-go" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer shrink-0" data-zh="▶ 漫游" data-en="▶ Fly"></button>
+        </div>
+      </div>
+
+      <!-- LIVE RADARS (VIEWPORT-GATED!) -->
+      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-cyan-500/40 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300" data-zh="📡 实时动态雷达（视口按需拉取）" data-en="📡 Live Radars (Viewport-Gated)"></span>
+          <span id="server-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400">...</span>
+        </div>
+
+        <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-sky-400">
+          <span class="flex items-center gap-2 font-medium text-sky-200">
+            <input type="checkbox" id="chk-flights" class="accent-sky-400 w-4 h-4" />
+            <span data-zh="✈️ 全球实时航空雷达 (adsb.lol)" data-en="✈️ Live Aviation Radar (adsb.lol)"></span>
+          </span>
+          <span id="status-flights" class="text-[10px] text-slate-400">OFF</span>
+        </label>
+
+        <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-emerald-400">
+          <span class="flex items-center gap-2 font-medium text-emerald-200">
+            <input type="checkbox" id="chk-ships" class="accent-emerald-400 w-4 h-4" />
+            <span data-zh="🚢 全球实时船舶雷达 (AISStream)" data-en="🚢 Live AIS Ship Radar (AISStream)"></span>
+          </span>
+          <span id="status-ships" class="text-[10px] text-slate-400">OFF</span>
+        </label>
+
+        <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-amber-400">
+          <span class="flex items-center gap-2 font-medium text-amber-200">
+            <input type="checkbox" id="chk-amtrak-live" class="accent-amber-400 w-4 h-4" />
+            <span data-zh="🚆 美国 Amtrak 实时列车 GPS" data-en="🚆 Live US Amtrak Trains (GPS)"></span>
+          </span>
+          <span id="status-amtrak-live" class="text-[10px] text-slate-400">OFF</span>
+        </label>
+
+        <!-- Live Europe Departures Lookup -->
+        <div class="pt-1 flex gap-1">
+          <input id="eu-dep-input" type="text" placeholder="欧洲实时车次 (如 Berlin Hbf / Zürich HB)" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+          <button id="btn-eu-dep" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer shrink-0" data-zh="查实时" data-en="Live"></button>
+        </div>
+        <div id="eu-dep-box" class="hidden max-h-36 overflow-y-auto custom-scroll bg-slate-950/90 border border-slate-700 rounded p-1.5 space-y-1 text-[10.5px]"></div>
+      </div>
+
+      <!-- REGIONAL TABBED RAIL & MEGAPROJECT LAYERS -->
+      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/80 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300" data-zh="🛤️ 分区域铁路图层（独立开关 · 互不混杂）" data-en="🛤️ Regional Rail Layers (Separated)"></span>
+        </div>
+
+        <!-- Global Pins / Labels / ORM -->
+        <div class="grid grid-cols-2 gap-1 text-[11px]">
+          <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70 cursor-pointer"><input type="checkbox" id="chk-pins" checked class="accent-amber-400" /><span data-zh="地标/车站" data-en="Pins"></span></label>
+          <div class="flex items-center justify-between gap-1 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70">
+            <label class="flex items-center gap-1.5 cursor-pointer min-w-0">
+              <input type="checkbox" id="chk-labels" checked class="accent-sky-400 shrink-0" />
+              <span data-zh="名称标签" data-en="Labels" class="truncate"></span>
+            </label>
+            <select id="sel-label-bg" class="bg-slate-800 border border-slate-600/80 rounded px-1 py-0.5 text-[10px] text-slate-200 cursor-pointer shrink-0 focus:outline-none" title="Label background">
+              <option value="dark" data-zh="深色底" data-en="Dark"></option>
+              <option value="light" data-zh="浅色底" data-en="Light"></option>
+              <option value="amber" data-zh="醒目黄" data-en="Gold"></option>
+              <option value="none" data-zh="无背景" data-en="None"></option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 5 Regional Tabs -->
+        <div class="grid grid-cols-5 gap-1 text-[10.5px] font-semibold">
+          <button data-tab="cn" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇨🇳 中国</button>
+          <button data-tab="me" class="reg-tab px-1 py-1 rounded bg-sky-600 text-white cursor-pointer">🇦🇪 中东</button>
+          <button data-tab="sg" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇸🇬 东南亚</button>
+          <button data-tab="us" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇺🇸 美洲</button>
+          <button data-tab="eu" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇪🇺 欧洲</button>
+        </div>
+
+        <!-- TAB 1: CHINA -->
+        <div id="tab-cn" class="tab-pane hidden space-y-1.5">
+          <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-cn-hsr" class="accent-rose-500 w-3.5 h-3.5" /><span data-zh="🚄 高速铁路 (八纵八横 HSR)" data-en="🚄 China HSR (350 km/h)"></span></span>
+            <span id="st-cn-hsr" class="text-[10px] text-rose-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-teal-950/40 border border-teal-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-teal-100"><input type="checkbox" id="chk-cn-main" class="accent-teal-400 w-3.5 h-3.5" /><span data-zh="🚆 国铁普速干线 (京广/青藏/成昆等)" data-en="🚆 China Mainline Rail"></span></span>
+            <span id="st-cn-main" class="text-[10px] text-teal-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-sky-950/40 border border-sky-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-sky-100"><input type="checkbox" id="chk-cn-metro" class="accent-sky-400 w-3.5 h-3.5" /><span data-zh="🚇 45+ 城市地铁 (北上广深/武汉/成都...)" data-en="🚇 China City Metros (45+)"></span></span>
+            <span id="st-cn-metro" class="text-[10px] text-sky-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+        </div>
+
+        <!-- TAB 2: MIDDLE EAST -->
+        <div id="tab-me" class="tab-pane space-y-1.5">
+          <label class="flex items-center justify-between p-1.5 rounded bg-amber-950/40 border border-amber-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-amber-100"><input type="checkbox" id="chk-me-rail" checked class="accent-amber-400 w-3.5 h-3.5" /><span data-zh="🚆 国铁/高铁 (Etihad / 哈拉曼高铁 / SAR)" data-en="🚆 UAE Etihad / Haramain HSR / SAR"></span></span>
+            <span id="st-me-rail" class="text-[10px] text-amber-300">...</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-me-metro" checked class="accent-rose-400 w-3.5 h-3.5" /><span data-zh="🚇 城市地铁/单轨 (迪拜/多哈/利雅得)" data-en="🚇 Dubai / Doha / Riyadh Metro"></span></span>
+            <span id="st-me-metro" class="text-[10px] text-rose-300">...</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-purple-950/40 border border-purple-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-purple-100"><input type="checkbox" id="chk-me-mega" checked class="accent-purple-400 w-3.5 h-3.5" /><span data-zh="🏗️ 在建超级工程 (NEOM/DWC/蓝线/高铁)" data-en="🏗️ Vision 2030 & UAE Megaprojects"></span></span>
+            <span class="text-[10px] text-purple-300">12 zones</span>
+          </label>
+        </div>
+
+        <!-- TAB 3: SOUTHEAST ASIA -->
+        <div id="tab-sg" class="tab-pane hidden space-y-1.5">
+          <label class="flex items-center justify-between p-1.5 rounded bg-emerald-950/40 border border-emerald-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-emerald-100"><input type="checkbox" id="chk-sg-mrt" class="accent-emerald-400 w-3.5 h-3.5" /><span data-zh="🚇 新加坡 MRT (6条干线) & LRT" data-en="🚇 Singapore MRT & LRT"></span></span>
+            <span id="st-sg-mrt" class="text-[10px] text-emerald-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-teal-950/40 border border-teal-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-teal-100"><input type="checkbox" id="chk-sg-ktm" class="accent-teal-400 w-3.5 h-3.5" /><span data-zh="🚆 新马跨境铁路 (KTM Shuttle Tebrau)" data-en="🚆 SG–MY KTM Shuttle Tebrau"></span></span>
+            <span id="st-sg-ktm" class="text-[10px] text-teal-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+        </div>
+
+        <!-- TAB 4: AMERICAS (US & CALIFORNIA) -->
+        <div id="tab-us" class="tab-pane hidden space-y-1.5">
+          <label class="flex items-center justify-between p-1.5 rounded bg-blue-950/40 border border-blue-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-blue-100"><input type="checkbox" id="chk-us-amtrak" class="accent-blue-400 w-3.5 h-3.5" /><span data-zh="🚆 全美 Amtrak & Brightline 城际铁路" data-en="🚆 US Amtrak & Brightline"></span></span>
+            <span id="st-us-amtrak" class="text-[10px] text-blue-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-indigo-950/40 border border-indigo-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-indigo-100"><input type="checkbox" id="chk-us-metro" class="accent-indigo-400 w-3.5 h-3.5" /><span data-zh="🚇 全美 30+ 城市地铁 (NYC/DC/CHI/BART/LA)" data-en="🚇 US 30+ City Subways & BART/LA"></span></span>
+            <span id="st-us-metro" class="text-[10px] text-indigo-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-red-950/40 border border-red-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-red-100"><input type="checkbox" id="chk-ca-rail" class="accent-red-400 w-3.5 h-3.5" /><span data-zh="🚆 加州通勤铁路 (Caltrain/Metrolink/Surfliner)" data-en="🚆 CA Commuter (Caltrain/Metrolink)"></span></span>
+            <span id="st-ca-rail" class="text-[10px] text-red-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+        </div>
+
+        <!-- TAB 5: EUROPE -->
+        <div id="tab-eu" class="tab-pane hidden space-y-1.5">
+          <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-eu-hsr" class="accent-rose-400 w-3.5 h-3.5" /><span data-zh="🚄 欧洲高铁 (TGV/ICE/AVE/Eurostar/红箭)" data-en="🚄 Europe HSR (TGV/ICE/AVE/Eurostar)"></span></span>
+            <span id="st-eu-hsr" class="text-[10px] text-rose-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-cyan-950/40 border border-cyan-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-cyan-100"><input type="checkbox" id="chk-eu-main" class="accent-cyan-400 w-3.5 h-3.5" /><span data-zh="🚆 欧洲 26 国国铁干线 (DB/SNCF/SBB/UK)" data-en="🚆 Europe 26-Country Mainlines"></span></span>
+            <span id="st-eu-main" class="text-[10px] text-cyan-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded bg-violet-950/40 border border-violet-500/40 cursor-pointer">
+            <span class="flex items-center gap-2 text-violet-100"><input type="checkbox" id="chk-eu-metro" class="accent-violet-400 w-3.5 h-3.5" /><span data-zh="🚇 欧洲城市地铁 (伦敦/巴黎/柏林/马德里)" data-en="🚇 Europe City Metros"></span></span>
+            <span id="st-eu-metro" class="text-[10px] text-violet-300" data-zh="独立图层" data-en="Separate"></span>
+          </label>
+        </div>
+
+        <label class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/70 border border-slate-700/70 cursor-pointer text-[11px]">
+          <span class="flex items-center gap-2"><input type="checkbox" id="chk-orm" class="accent-amber-400 w-3.5 h-3.5" /><span data-zh="🌐 OpenRailwayMap 全球铁路底图" data-en="🌐 OpenRailwayMap Global Overlay"></span></span>
+        </label>
+      </div>
+
+      <!-- BASEMAPS -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400" data-zh="🗺️ 底图切换（Esri 官方免 Key）" data-en="🗺️ Basemaps (Esri Free)"></div>
+        <div class="grid grid-cols-2 gap-1">
+          <button data-base="satHybrid" class="base-btn px-2 py-1 rounded border border-sky-500 bg-sky-500/20 text-left font-medium cursor-pointer" data-zh="🛰️ 卫星 + 标注" data-en="🛰️ Sat Hybrid"></button>
+          <button data-base="satPure"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🌍 纯净卫星图" data-en="🌍 Pure Sat"></button>
+          <button data-base="streets"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🗺️ 街道图" data-en="🗺️ Streets"></button>
+          <button data-base="topo"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="⛰️ 地形等高线" data-en="⛰️ Topo"></button>
+          <button data-base="dark"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🌙 深色底图" data-en="🌙 Dark"></button>
+          <button data-base="light"     class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="☀️ 浅色底图" data-en="☀️ Light"></button>
+        </div>
+      </div>
+
+      <!-- SMART BOOKING DEEP-LINK GENERATOR -->
+      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/80 space-y-1.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300" data-zh="🎫 智能空铁查票跳转 (Deep-Link)" data-en="🎫 Smart Flight/Rail Booking Links"></div>
+        <div class="grid grid-cols-2 gap-1">
+          <input id="bk-from" type="text" value="Dubai" placeholder="出发城市/机场" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+          <input id="bk-to"   type="text" value="Singapore" placeholder="到达城市/机场" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+        </div>
+        <div class="grid grid-cols-3 gap-1 text-[10.5px]">
+          <button id="btn-bk-trip"      class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer">Trip.com</button>
+          <button id="btn-bk-trainline" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer">Trainline</button>
+          <button id="btn-bk-12306"     class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer">12306</button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <button id="btn-expand" class="hidden glass fixed top-3 right-3 z-20 px-3 py-2 rounded-lg text-xs font-semibold shadow-xl cursor-pointer hover:bg-sky-600">☰ Panel</button>
+
+  <script>
+    // ==============================
+    // 1. CONFIG & AFFILIATE PLACEHOLDERS (Fill when publishing to GitHub/Web!)
+    // ==============================
+    const AFFILIATE_CONFIG = {
+      tripAllianceId: '', // e.g. '1234567' from Trip.com Affiliate Program
+      tripSid: ''         // e.g. '7654321'
+    };
+
+    let lang = localStorage.getItem('global_rail_lang') || 'zh';
+    const isLocalServer = location.protocol.startsWith('http');
+    const API_BASE = isLocalServer ? '' : 'http://127.0.0.1:8000';
+
+    // ==============================
+    // 2. MAPLIBRE GL JS 3D MAP INIT (WEBGL GPU + FREE AWS 3D TERRAIN)
+    // ==============================
+    const map = new maplibregl.Map({
+      container: 'map',
+      center: [55.20, 25.05], // Start over Dubai / UAE with Etihad Rail & Megaprojects!
+      zoom: 9.5,
+      pitch: 45,
+      bearing: 0,
+      maxPitch: 75,
+      style: {
+        version: 8,
+        glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+        sources: {
+          'esri-sat':     { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: '© Esri, Maxar' },
+          'esri-labels':  { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
+          'esri-streets': { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
+          'esri-topo':    { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19 },
+          'esri-dark':    { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
+          'esri-dark-ref':{ type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
+          'esri-light':   { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
+          'esri-light-ref':{ type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 },
+          'orm-tiles':    { type: 'raster', tiles: ['https://a.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19 },
+          'aws-dem':      { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium' }
+        },
+        layers: [
+          { id: 'base-sat',     type: 'raster', source: 'esri-sat',     layout: { visibility: 'visible' } },
+          { id: 'base-streets', type: 'raster', source: 'esri-streets', layout: { visibility: 'none' } },
+          { id: 'base-topo',    type: 'raster', source: 'esri-topo',    layout: { visibility: 'none' } },
+          { id: 'base-dark',    type: 'raster', source: 'esri-dark',    layout: { visibility: 'none' } },
+          { id: 'base-light',   type: 'raster', source: 'esri-light',   layout: { visibility: 'none' } },
+          { id: 'base-labels',  type: 'raster', source: 'esri-labels',  layout: { visibility: 'visible' } },
+          { id: 'base-dark-ref',type: 'raster', source: 'esri-dark-ref',layout: { visibility: 'none' } },
+          { id: 'base-light-ref',type:'raster', source: 'esri-light-ref',layout:{ visibility: 'none' } },
+          { id: 'layer-orm',    type: 'raster', source: 'orm-tiles',    layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.85 } }
+        ]
+      }
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 160, unit: 'metric' }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 160, unit: 'imperial' }), 'bottom-left');
+
+    // ==============================
+    // 3. CURATED GLOBAL LANDMARKS, UAE STATIONS & SAUDI/UAE MEGAPROJECTS
+    // ==============================
+    const LANDMARKS = [
+      // UAE Etihad Rail Passenger Stations (exact OSM nodes / track-snapped!)
+      { lat: 24.3339, lon: 54.5297, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 阿布扎比客运站', name: '阿提哈德铁路 · 阿布扎比站 (MBZ City)', desc: '实测 OSM 节点位置，位于 MBZ City ME10 西侧铁路走廊。' }, en: { short: '🚆 Abu Dhabi Stn', name: 'Etihad Rail · Abu Dhabi Station (MBZ City)', desc: 'Exact OSM station node on Etihad Rail mainline.' } },
+      { lat: 25.0172, lon: 55.1678, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 迪拜客运站 (Al Yalayis)', name: '阿提哈德铁路 · 迪拜站 (Al Yalayis / JGE)', desc: '实测 OSM 节点位置，迪拜首座国铁客运枢纽。' }, en: { short: '🚆 Dubai Stn', name: 'Etihad Rail · Dubai Al Yalayis Station', desc: 'Exact OSM station node serving Dubai / JGE.' } },
+      { lat: 25.3249, lon: 55.8867, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 宰德站 Al Dhaid', name: '阿提哈德铁路 · 宰德站 (Al Dhaid)', desc: '沙迦中部内陆客运站（实测铁轨线位）。' }, en: { short: '🚆 Al Dhaid Stn', name: 'Etihad Rail · Al Dhaid Station', desc: 'Central Sharjah Etihad Rail station.' } },
+      { lat: 25.1683, lon: 56.3456, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 富查伊拉站', name: '阿提哈德铁路 · 富查伊拉站 (Fujairah)', desc: '实测 OSM 节点，阿曼湾东海岸终点站。' }, en: { short: '🚆 Fujairah Stn', name: 'Etihad Rail · Fujairah Station', desc: 'East Coast terminus (exact OSM node).' } },
+      { lat: 23.6750, lon: 53.7368, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 马迪纳特扎耶德站', name: '阿提哈德铁路 · 马迪纳特扎耶德站', desc: '阿勒达夫拉地区中心客运站。' }, en: { short: '🚆 Madinat Zayed', name: 'Etihad Rail · Madinat Zayed Station', desc: 'Al Dhafra regional station.' } },
+      { lat: 23.1290, lon: 53.8207, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 利瓦绿洲站', name: '阿提哈德铁路 · 利瓦站 (Liwa)', desc: '利瓦沙漠绿洲客运站。' }, en: { short: '🚆 Liwa Stn', name: 'Etihad Rail · Liwa Station', desc: 'Liwa Oasis passenger station.' } },
+      { lat: 25.2507, lon: 55.5235, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 沙迦大学城站', name: '阿提哈德铁路 · 沙迦大学城站', desc: '服务沙迦大学城与北部酋长国。' }, en: { short: '🚆 Sharjah Stn', name: 'Etihad Rail · Sharjah Station', desc: 'Sharjah University City station.' } },
+      { lat: 24.0379, lon: 53.4933, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 米尔法站', name: '阿提哈德铁路 · 米尔法站 (Al Mirfa)', desc: '阿布扎比西部海岸运营枢纽站。' }, en: { short: '🚆 Al Mirfa Stn', name: 'Etihad Rail · Al Mirfa Station', desc: 'Coastal operations & passenger station.' } },
+      { lat: 24.1185, lon: 52.7793, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 鲁韦斯/达纳站', name: '阿提哈德铁路 · 达纳站 (Al Dhannah)', desc: '服务阿联酋西部能源工业重镇。' }, en: { short: '🚆 Al Dhannah', name: 'Etihad Rail · Al Dhannah Station', desc: 'Ruwais / Al Dhannah passenger station.' } },
+      { lat: 23.9955, lon: 51.7219, type: 'station', wiki: 'Etihad_Rail', zh: { short: '🚆 锡拉边境站', name: '阿提哈德铁路 · 锡拉站 (Al Sila · 沙特边境)', desc: '阿联酋最西端客运站，未来衔接 GCC 铁路。' }, en: { short: '🚆 Al Sila Stn', name: 'Etihad Rail · Al Sila Station', desc: 'Westernmost station at Saudi border.' } },
+
+      // Dubai / Abu Dhabi / Doha / Saudi Highlights & Megaprojects
+      { lat: 25.1972, lon: 55.2744, type: 'sight', wiki: 'Burj_Khalifa', zh: { short: '哈利法塔', name: '哈利法塔 (Burj Khalifa · 828m)', desc: '世界第一高楼，迪拜地铁红线直达。' }, en: { short: 'Burj Khalifa', name: 'Burj Khalifa (828m)', desc: 'World’s tallest building, served by Dubai Metro Red Line.' } },
+      { lat: 25.1304, lon: 55.1171, type: 'sight', wiki: 'Palm_Jumeirah', zh: { short: '朱美拉棕榈岛', name: '朱美拉棕榈岛 & 亚特兰蒂斯', desc: '棕榈岛单轨铁路直达亚特兰蒂斯。' }, en: { short: 'Palm Jumeirah', name: 'Palm Jumeirah & Atlantis', desc: 'Iconic artificial island served by Palm Monorail.' } },
+      { lat: 25.2192, lon: 55.2819, type: 'sight', wiki: 'Museum_of_the_Future', zh: { short: '未来博物馆', name: '迪拜未来博物馆 (Museum of the Future)', desc: '迪拜最具未来感的环形地标建筑。' }, en: { short: 'Museum of Future', name: 'Museum of the Future', desc: 'Iconic calligraphy torus museum in Dubai.' } },
+      { lat: 25.2532, lon: 55.3657, type: 'airport', wiki: 'Dubai_International_Airport', zh: { short: '✈ DXB 迪拜机场', name: '迪拜国际机场 (DXB)', desc: '全球国际客运量第一枢纽。' }, en: { short: '✈ DXB', name: 'Dubai Int’l Airport (DXB)', desc: 'World’s busiest international airport.' } },
+      { lat: 25.6780, lon: 55.7410, type: 'mega', wiki: 'Wynn_Al_Marjan_Island', zh: { short: '🏗️ 永利阿尔马里安岛', name: '永利阿尔马里安岛度假村 (Wynn · 2027在建)', desc: '阿联酋首座综合博彩度假村（$51亿在建）。' }, en: { short: '🏗️ Wynn RAK', name: 'Wynn Al Marjan Island ($5.1B, 2027)', desc: 'UAE’s first integrated gaming resort under construction.' } },
+      { lat: 24.4128, lon: 54.4750, type: 'sight', wiki: 'Sheikh_Zayed_Grand_Mosque', zh: { short: '谢赫扎耶德清真寺', name: '谢赫扎耶德大清真寺 (Abu Dhabi)', desc: '世界最壮丽的纯白大理石清真寺。' }, en: { short: 'Grand Mosque', name: 'Sheikh Zayed Grand Mosque', desc: 'Abu Dhabi’s iconic white marble mosque.' } },
+      { lat: 24.5337, lon: 54.3981, type: 'sight', wiki: 'Louvre_Abu_Dhabi', zh: { short: '阿布扎比卢浮宫', name: '阿布扎比卢浮宫 (Louvre Abu Dhabi)', desc: '萨迪亚特岛海上光雨穹顶美术馆。' }, en: { short: 'Louvre AD', name: 'Louvre Abu Dhabi', desc: 'Jean Nouvel waterfront museum.' } },
+      { lat: 25.2953, lon: 51.5392, type: 'sight', wiki: 'Museum_of_Islamic_Art,_Doha', zh: { short: '多哈伊斯兰艺术馆', name: '多哈伊斯兰艺术博物馆 (贝聿铭)', desc: '贝聿铭封山之作。' }, en: { short: 'MIA Doha', name: 'Museum of Islamic Art, Doha', desc: 'I. M. Pei masterpiece on Doha waterfront.' } },
+      { lat: 25.4209, lon: 51.4903, type: 'sight', wiki: 'Lusail_Stadium', zh: { short: '卢赛尔体育场', name: '卢赛尔体育场 (2022 世界杯决赛场)', desc: '多哈地铁红线终点直达。' }, en: { short: 'Lusail Stadium', name: 'Lusail Stadium (FIFA 2022 Final)', desc: 'Doha Metro Red Line northern terminus.' } },
+      { lat: 21.7344, lon: 39.0830, type: 'mega', wiki: 'Jeddah_Tower', zh: { short: '🏗️ 吉达塔 1000m+', name: '吉达塔 (Jeddah Tower · 1km+ 复工在建)', desc: '设计高度突破 1 公里的世界第一高楼。' }, en: { short: '🏗️ Jeddah Tower', name: 'Jeddah Tower (1,000m+ Under Construction)', desc: 'First 1 km skyscraper, construction resumed.' } },
+      { lat: 28.5900, lon: 35.3300, type: 'mega', wiki: 'Trojena', zh: { short: '🏗️ NEOM 特鲁吉纳', name: 'NEOM 特鲁吉纳高山滑雪城 (在建)', desc: '沙特西北部海拔 2,000m 山地滑雪度假区。' }, en: { short: '🏗️ Trojena', name: 'NEOM Trojena Ski Resort', desc: 'Year-round alpine resort in Saudi Arabia.' } },
+
+      // Global Key Hubs (Singapore, China, Europe, US)
+      { lat: 1.2834, lon: 103.8607, type: 'sight', wiki: 'Marina_Bay_Sands', zh: { short: '🇸🇬 滨海湾金沙', name: '新加坡滨海湾金沙 (MBS)', desc: '地铁 Bayfront 站直达，紧邻马六甲海峡航道。' }, en: { short: '🇸🇬 Marina Bay', name: 'Marina Bay Sands, Singapore', desc: 'Iconic resort overlooking Singapore Strait shipping lanes.' } },
+      { lat: 30.6068, lon: 114.4241, type: 'city', wiki: 'Wuhan_railway_station', zh: { short: '🚄 武汉站', name: '武汉站 (京广高铁心脏)', desc: '九省通衢特等高铁枢纽。' }, en: { short: '🚄 Wuhan Stn', name: 'Wuhan Railway Station', desc: 'Central China HSR crossroads.' } },
+      { lat: 22.9891, lon: 113.2690, type: 'city', wiki: 'Guangzhou_South_railway_station', zh: { short: '🚄 广州南站', name: '广州南站 (华南高铁总枢纽)', desc: '京广/广深港高铁终点。' }, en: { short: '🚄 GZ South', name: 'Guangzhou South Station', desc: 'South China’s largest HSR hub.' } },
+      { lat: 47.3779, lon: 8.5402, type: 'city', wiki: 'Zürich_Hauptbahnhof', zh: { short: '🇨🇭 苏黎世中央站', name: '苏黎世中央车站 (Zürich HB)', desc: '瑞士 SBB 心脏，经圣哥达隧道穿越阿尔卑斯。' }, en: { short: '🇨🇭 Zürich HB', name: 'Zürich Hauptbahnhof', desc: 'Heart of Switzerland’s SBB rail network.' } },
+      { lat: 51.5319, lon: -0.1263, type: 'city', wiki: 'St_Pancras_railway_station', zh: { short: '🇬🇧 伦敦圣潘克拉斯', name: '伦敦圣潘克拉斯 (Eurostar)', desc: '欧洲之星英国总站。' }, en: { short: '🇬🇧 St Pancras', name: 'London St Pancras Int’l', desc: 'Eurostar UK terminus.' } },
+      { lat: 40.7506, lon: -73.9935, type: 'city', wiki: 'New_York_Penn_Station', zh: { short: '🗽 纽约宾州站', name: '纽约宾州车站 (NY Penn)', desc: 'Amtrak Acela 东北走廊核心。' }, en: { short: '🗽 NY Penn', name: 'New York Penn Station', desc: 'Busiest rail hub in North America.' } },
+      { lat: 37.7749, lon: -122.4194, type: 'city', wiki: 'San_Francisco', zh: { short: '🇺🇸 旧金山', name: '旧金山 (San Francisco)', desc: '湾区 BART 与 Caltrain 枢纽。' }, en: { short: '🇺🇸 SF', name: 'San Francisco', desc: 'BART & Caltrain Bay Area hub.' } }
+    ];
+
+    const MEGAPROJECT_POLYGONS = [
+      { color: '#f59e0b', wiki: 'Al_Maktoum_International_Airport', nameZh: '🏗️ DWC 迪拜新超级机场 ($350亿)', nameEn: '🏗️ DWC Mega Airport ($35B)', descZh: '5条平行跑道、年吞吐 2.6 亿人次，衔接阿联酋 350km/h 高铁。', descEn: '5 runways, 260M pax/yr, linked to UAE 350 km/h HSR.', coords: [[55.115,24.945],[55.225,24.945],[55.225,24.855],[55.115,24.855],[55.115,24.945]] },
+      { color: '#06b6d4', wiki: 'Palm_Jebel_Ali', nameZh: '🏗️ 杰贝阿里棕榈岛 (在建)', nameEn: '🏗️ Palm Jebel Ali', descZh: '面积为朱美拉棕榈岛 2 倍，新增 110km 海岸线。', descEn: 'Twice the size of Palm Jumeirah, 110 km beachfront.', coords: [[54.960,25.042],[55.025,25.042],[55.025,24.972],[54.960,24.972],[54.960,25.042]] },
+      { color: '#38bdf8', wiki: 'Saadiyat_Island', nameZh: '🏗️ 萨迪亚特文化区 (Guggenheim)', nameEn: '🏗️ Saadiyat Cultural District', descZh: '汇聚阿布扎比卢浮宫、古根海姆、扎耶德国家博物馆。', descEn: 'Louvre, Guggenheim & Zayed National Museum.', coords: [[54.388,24.552],[54.442,24.552],[54.442,24.518],[54.388,24.518],[54.388,24.552]] },
+      { color: '#e879f9', wiki: 'Qiddiya', nameZh: '🏗️ 沙特奇迪亚娱乐城 Qiddiya', nameEn: '🏗️ Qiddiya City (Riyadh)', descZh: '六旗过山车、F1 空中赛道、龙珠乐园与世界杯悬崖球场。', descEn: 'Six Flags, Speed Park F1, Dragon Ball park.', coords: [[46.280,24.640],[46.410,24.640],[46.410,24.530],[46.280,24.530],[46.280,24.640]] },
+      { color: '#c084fc', wiki: 'New_Murabba', nameZh: '🏗️ 新穆拉巴 & Mukaab 400m立方体', nameEn: '🏗️ New Murabba / The Mukaab', descZh: '400m×400m×400m 巨型黄金立方体地标，地基已开挖。', descEn: '400m³ cube holding 20 Empire State Buildings.', coords: [[46.545,24.825],[46.598,24.825],[46.598,24.782],[46.545,24.782],[46.545,24.825]] },
+      { color: '#fbbf24', wiki: 'King_Salman_International_Airport', nameZh: '🏗️ 利雅得萨勒曼国王机场 (6跑道)', nameEn: '🏗️ King Salman Int’l Airport', descZh: '57 平方公里、6 条平行跑道，目标 1.2 亿年吞吐量。', descEn: '57 sq km, 6 runways, 120M pax/yr.', coords: [[46.660,25.010],[46.765,25.010],[46.765,24.915],[46.660,24.915],[46.660,25.010]] },
+      { color: '#22d3ee', wiki: 'Oxagon', nameZh: '🏗️ NEOM Oxagon 八角工业港', nameEn: '🏗️ NEOM Oxagon Port', descZh: '红海自动化深水港与全球最大绿氢基地。', descEn: 'Automated Red Sea port & green hydrogen hub.', coords: [[35.160,27.990],[35.280,27.990],[35.280,27.910],[35.160,27.910],[35.160,27.990]] }
+    ];
+
+    const MEGAPROJECT_LINES = [
+      { color: '#e879f9', wiki: 'The_Line,_Saudi_Arabia', nameZh: '⚡ NEOM THE LINE 170km 线性城市走廊', nameEn: '⚡ NEOM THE LINE (170 km)', descZh: '规划宽 200m、高 500m、长 170km 镜面未来城与地下高铁走廊。', descEn: 'Mirrored linear city corridor with underground HSR.', coords: [[34.670,28.095],[35.020,28.140],[35.370,28.185],[35.720,28.230],[36.070,28.275]] },
+      { color: '#f43f5e', wiki: 'Etihad_Rail', nameZh: '⚡ 阿布扎比—迪拜 350km/h 高铁 (2030)', nameEn: '⚡ UAE 350 km/h HSR (2030)', descZh: '30 分钟直达阿布扎比与迪拜，串联亚斯岛、AUH、DWC 与 Al Jaddaf。', descEn: '30-min Abu Dhabi–Dubai 350 km/h HSR.', coords: [[54.375,24.495],[54.605,24.485],[54.650,24.440],[55.165,24.895],[55.335,25.225]] },
+      { color: '#3b82f6', wiki: 'Blue_Line_(Dubai_Metro)', nameZh: '⚡ 迪拜地铁蓝线 (30km · 2029.9.9)', nameEn: '⚡ Dubai Metro Blue Line (2029)', descZh: '14 座车站串联 Creek、迪拜云溪港、国际城、硅谷绿洲与学术城。', descEn: '30 km, 14 stations opening Sep 9, 2029.', coords: [[55.341,25.218],[55.348,25.205],[55.358,25.221],[55.390,25.230],[55.408,25.165],[55.382,25.121],[55.418,25.122]] },
+      { color: '#10b981', wiki: 'Hafeet_Rail', nameZh: '⚡ 阿联酋—阿曼 Hafeet 跨境铁路', nameEn: '⚡ Hafeet Rail (UAE–Oman)', descZh: '238 km 海湾首条跨国铁路，艾因 ↔ 阿曼苏哈尔港。', descEn: '238 km cross-border GCC railway.', coords: [[55.744,24.207],[55.950,24.250],[56.350,24.320],[56.630,24.485]] },
+      { color: '#fb923c', wiki: 'Saudi_Landbridge_Project', nameZh: '⚡ 沙特陆桥铁路 (利雅得↔吉达 950km)', nameEn: '⚡ Saudi Landbridge (950 km)', descZh: '横贯阿拉伯半岛连接红海与波斯湾。', descEn: 'Trans-peninsula Riyadh–Jeddah rail.', coords: [[46.750,24.650],[45.200,24.300],[43.300,23.500],[41.200,22.400],[39.220,21.520]] }
+    ];
+
+    // ==============================
+    // 4. RAIL INFO & LIVE WIKIPEDIA RESOLVER
+    // ==============================
+    const TICKET_URLS = {
+      me_dubai_metro: 'https://www.rta.ae/', me_etihad_rail: 'https://www.etihadrail.ae/', me_doha_metro: 'https://www.qr.com.qa/',
+      me_riyadh_metro: 'https://www.riyadhbus.sa/', me_haramain_hsr: 'https://sar.hhr.sa/', me_sar: 'https://www.sar.com.sa/',
+      bart: 'https://www.bart.gov/tickets', caltrain: 'https://www.caltrain.com/fares', us_amtrak: 'https://www.amtrak.com/', us_acela: 'https://www.amtrak.com/acela-train',
+      us_brightline: 'https://www.gobrightline.com/', sg_nsl: 'https://www.simplygo.com.sg/', sg_ewl: 'https://www.simplygo.com.sg/', sg_mrt: 'https://www.simplygo.com.sg/',
+      eu_fr_tgv: 'https://www.sncf-connect.com/', eu_de_ice: 'https://int.bahn.de/en', eu_ch_sbb: 'https://www.sbb.ch/en',
+      eu_uk_hsr: 'https://www.eurostar.com/', eu_uk: 'https://www.nationalrail.co.uk/', eu_es_ave: 'https://www.renfe.com/es/en', eu_it_hsr: 'https://www.trenitalia.com/en.html',
+      cn_jingguang: 'https://www.12306.cn/index/', cn_hsr: 'https://www.12306.cn/index/', cn_main: 'https://www.12306.cn/index/'
+    };
+
+    const photoCache = new Map();
+    async function getWikiPhoto(wLang, title) {
+      if (!title) return null;
+      const key = `${wLang}:${title}`;
+      if (photoCache.has(key)) return photoCache.get(key);
+      try {
+        const r = await fetch(`https://${wLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+        if (!r.ok) throw 0;
+        const d = await r.json();
+        const url = d.thumbnail?.source || d.originalimage?.source || null;
+        photoCache.set(key, url);
+        return url;
+      } catch (_) { photoCache.set(key, null); return null; }
+    }
+
+    async function resolveWikiTitle(rawName, isZh) {
+      const clean = (rawName || '').trim();
+      if (!clean || clean.length < 2) return null;
+      const wLang = isZh ? 'zh' : 'en';
+      try {
+        const q = clean.replace(/^Amtrak\s+/i, '').split(/[（(]/)[0].trim();
+        const r = await fetch(`https://${wLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json&origin=*`);
+        const d = await r.json();
+        const hits = d?.query?.search || [];
+        const best = hits.find(h => /铁路|高铁|地铁|轻轨|线|rail|line|metro|subway|train|tgv|ice|ave|amtrak/i.test(h.title + h.snippet)) || hits[0];
+        return best ? { lang: wLang, title: best.title } : null;
+      } catch (_) { return null; }
+    }
+
+    async function showCard({ tag, title, body, hint = '', meta = [], links = [], wiki = null, wikiLang = 'en', lat = null, lon = null }) {
+      document.getElementById('info-tag').textContent = tag;
+      document.getElementById('info-title').textContent = title;
+      document.getElementById('info-body').textContent = body;
+      document.getElementById('info-hint').textContent = hint;
+
+      const metaBox = document.getElementById('info-meta');
+      metaBox.innerHTML = '';
+      if (meta.length) {
+        meta.forEach(m => {
+          const d = document.createElement('div');
+          d.className = 'flex gap-2 px-2 py-1 rounded bg-slate-800/75 border border-slate-700/60';
+          d.innerHTML = `<span class="text-slate-400 shrink-0 font-medium">${m.k}</span><span class="text-slate-100">${m.v}</span>`;
+          metaBox.appendChild(d);
+        });
+        metaBox.classList.remove('hidden');
+      } else metaBox.classList.add('hidden');
+
+      // Auto-append 1-click Street View & Mapillary buttons whenever we have lat/lon!
+      const allLinks = [...links];
+      if (lat != null && lon != null) {
+        allLinks.push({ label: lang === 'zh' ? '📷 Google 街景' : '📷 Street View', url: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}` });
+        allLinks.push({ label: '📷 Mapillary', url: `https://www.mapillary.com/app/?lat=${lat}&lng=${lon}&z=16` });
+      }
+      const linkBox = document.getElementById('info-links');
+      linkBox.innerHTML = '';
+      if (lat != null && lon != null) {
+        const svBtn = document.createElement('button');
+        const savedArr = JSON.parse(localStorage.getItem('global_rail_saved_places') || '[]');
+        const already = savedArr.some(x => x.name === title);
+        svBtn.className = already
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold cursor-pointer';
+        svBtn.textContent = already
+          ? (lang === 'zh' ? '✓ 已收藏' : '✓ Saved')
+          : (lang === 'zh' ? '⭐ 收藏到行程' : '⭐ Save to Trip');
+        svBtn.onclick = () => {
+          let arr = [];
+          try { arr = JSON.parse(localStorage.getItem('global_rail_saved_places') || '[]'); } catch (_) {}
+          if (!arr.some(x => x.name === title)) {
+            arr.push({ name: title, lat: Number(lat), lon: Number(lon), desc: body || '', wiki: wiki || null });
+            localStorage.setItem('global_rail_saved_places', JSON.stringify(arr));
+          }
+          svBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer';
+          svBtn.textContent = lang === 'zh' ? '✓ 已收藏' : '✓ Saved';
+        };
+        linkBox.appendChild(svBtn);
+      }
+      if (allLinks.length || (lat != null && lon != null)) {
+        allLinks.forEach(lk => {
+          const a = document.createElement('a');
+          a.href = lk.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.className = lk.primary
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold'
+            : 'inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-sky-300 text-[11px]';
+          a.textContent = lk.label;
+          linkBox.appendChild(a);
+        });
+        linkBox.classList.remove('hidden');
+      } else linkBox.classList.add('hidden');
+
+      const pw = document.getElementById('info-photo-wrap');
+      if (!wiki) { pw.classList.add('hidden'); return; }
+      const url = await getWikiPhoto(wikiLang, wiki);
+      if (document.getElementById('info-title').textContent !== title) return;
+      if (url) {
+        document.getElementById('info-photo').src = url;
+        document.getElementById('info-photo-cap').textContent = title;
+        pw.classList.remove('hidden');
+      } else pw.classList.add('hidden');
+    }
+
+    // ==============================
+    // 5. WEBGL RAIL BUNDLE LOADER (REUSES ALL 5 EXISTING .JS BUNDLES AT 60 FPS!)
+    // ==============================
+    const scriptPromises = new Map();
+    function loadScriptOnce(src, globalKey) {
+      if (window[globalKey]) return Promise.resolve(window[globalKey]);
+      if (scriptPromises.has(src)) return scriptPromises.get(src);
+      const p = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = src;
+        sc.async = true;
+        sc.onload = () => {
+          if (window[globalKey]) resolve(window[globalKey]);
+          else { scriptPromises.delete(src); reject(new Error('Missing ' + globalKey)); }
+        };
+        sc.onerror = () => { scriptPromises.delete(src); reject(new Error('Failed ' + src)); };
+        document.head.appendChild(sc);
+      });
+      scriptPromises.set(src, p);
+      return p;
+    }
+
+    function segsToGeoJSON(segs, defaultColor, isMetro) {
+      return {
+        type: 'FeatureCollection',
+        features: segs.map(s => ({
+          type: 'Feature',
+          properties: {
+            n: s.n || '', c: s.c || '', col: s.col || defaultColor(s),
+            sp: s.sp || '', g: s.g || '', v: s.v || '', op: s.op || '', w: s.w || '', m: isMetro ? 1 : 0
+          },
+          geometry: { type: 'LineString', coordinates: s.p.map(pt => [pt[1], pt[0]]) } // [lat,lon] -> [lon,lat]!
+        }))
+      };
+    }
+
+    function addRailGeoJSONLayer(id, geojson, width = 2.8) {
+      if (map.getSource(id)) return;
+      map.addSource(id, { type: 'geojson', data: geojson });
+      // Invisible wide click-hitbox layer (18px wide!) for effortless clicking!
+      map.addLayer({ id: `${id}-hit`, type: 'line', source: id, paint: { 'line-color': '#ffffff', 'line-width': 18, 'line-opacity': 0.001 } });
+      map.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'col'], 'line-width': width, 'line-opacity': 0.92 } });
+
+      map.on('mouseenter', `${id}-hit`, () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', `${id}-hit`, () => { map.getCanvas().style.cursor = ''; });
+      map.on('click', `${id}-hit`, async (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const p = f.properties;
+        // Highlight selected segment in bright yellow
+        if (map.getSource('selected-rail')) {
+          map.getSource('selected-rail').setData({ type: 'FeatureCollection', features: [f] });
+        }
+        const hasCJK = /[\u4e00-\u9fa5]/.test(p.n);
+        const ticketUrl = TICKET_URLS[p.c] || (p.c.startsWith('cn_') ? 'https://www.12306.cn/index/' : (p.c.startsWith('eu_') ? 'https://www.eurail.com/' : 'https://www.amtrak.com/'));
+        const meta = [];
+        if (p.op) meta.push({ k: lang === 'zh' ? '🏢 运营方' : '🏢 Operator', v: p.op });
+        if (p.sp) meta.push({ k: lang === 'zh' ? '⚡ 限速' : '⚡ Speed', v: p.sp });
+        if (p.g)  meta.push({ k: lang === 'zh' ? '📏 轨距' : '📏 Gauge', v: `${p.g} mm` });
+        if (p.v)  meta.push({ k: lang === 'zh' ? '🔌 电压' : '🔌 Voltage', v: `${p.v} V` });
+        const initLinks = [{ label: lang === 'zh' ? '🎫 官方购票' : '🎫 Tickets', url: ticketUrl, primary: true }];
+        if (hasCJK) initLinks.push({ label: '📖 百度百科', url: `https://baike.baidu.com/search/word?word=${encodeURIComponent(p.n.split(/[（( ]/)[0])}` });
+
+        showCard({
+          tag: p.m ? (lang === 'zh' ? '城市地铁 / 轻轨' : 'Metro / Light Rail') : (lang === 'zh' ? '高铁 / 国铁干线' : 'HSR / Mainline Rail'),
+          title: p.n || p.c,
+          body: lang === 'zh' ? `系统分类：${p.c} · 逐点真实 OSM 轨道` : `System: ${p.c} · Exact OSM track`,
+          meta, links: initLinks, lat: e.lngLat.lat, lon: e.lngLat.lng
+        });
+
+        // Live Wikipedia title resolution (fixes 若和线 -> 和若铁路!)
+        const res = p.w && p.w.includes(':') ? { lang: p.w.split(':')[0], title: p.w.split(':').slice(1).join(':') } : await resolveWikiTitle(p.n, hasCJK);
+        if (res && document.getElementById('info-title').textContent === (p.n || p.c)) {
+          const upLinks = [
+            { label: lang === 'zh' ? '🎫 官方购票' : '🎫 Tickets', url: ticketUrl, primary: true },
+            { label: `🌐 Wikipedia (${res.title.slice(0, 16)})`, url: `https://${res.lang}.wikipedia.org/wiki/${encodeURIComponent(res.title.replace(/ /g, '_'))}` }
+          ];
+          if (hasCJK) upLinks.push({ label: `📖 百度百科 (${res.title.slice(0, 12)})`, url: `https://baike.baidu.com/search/word?word=${encodeURIComponent(res.title)}` });
+          showCard({
+            tag: p.m ? (lang === 'zh' ? '城市地铁 / 轻轨' : 'Metro / Light Rail') : (lang === 'zh' ? '高铁 / 国铁干线' : 'HSR / Mainline Rail'),
+            title: p.n || p.c,
+            body: lang === 'zh' ? `已精准匹配词条：${res.title}` : `Matched article: ${res.title}`,
+            hint: '✓ Verified', meta, links: upLinks, wiki: res.title, wikiLang: res.lang, lat: e.lngLat.lat, lon: e.lngLat.lng
+          });
+        }
+      });
+    }
+
+    function setLayerVis(ids, visible) {
+      ids.forEach(id => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+        if (map.getLayer(`${id}-hit`)) map.setLayoutProperty(`${id}-hit`, 'visibility', visible ? 'visible' : 'none');
+      });
+    }
+
+    async function loadMideast(which) {
+      const isRail = which === 'rail';
+      const stId = isRail ? 'st-me-rail' : 'st-me-metro';
+      const chkId = isRail ? 'chk-me-rail' : 'chk-me-metro';
+      const layerId = isRail ? 'me-rail' : 'me-metro';
+      const stEl = document.getElementById(stId);
+      if (stEl && !map.getSource(layerId)) stEl.textContent = 'Loading...';
+      try {
+        const d = await loadScriptOnce('gis_mideast_rail.js', 'MIDEAST_RAIL_DATA');
+        const colFn = s => ({ me_dubai_metro: '#e11d48', me_dubai_tram: '#f97316', me_dubai_palm: '#06b6d4', me_doha_metro: '#eab308', me_riyadh_metro: '#3b82f6', me_etihad_rail: '#f59e0b', me_haramain_hsr: '#ff2e63', me_sar: '#14b8a6' }[s.c] || '#f59e0b');
+        if (isRail) {
+          if (!map.getSource('me-rail')) addRailGeoJSONLayer('me-rail', segsToGeoJSON(d.rail, colFn, false), 3.4);
+          if (stEl) stEl.textContent = `✓ (${d.rail.length})`;
+        } else {
+          if (!map.getSource('me-metro')) addRailGeoJSONLayer('me-metro', segsToGeoJSON(d.metro, colFn, true), 3.2);
+          if (stEl) stEl.textContent = `✓ (${d.metro.length})`;
+        }
+        setLayerVis([layerId], document.getElementById(chkId).checked);
+      } catch (_) {
+        if (stEl) stEl.textContent = 'Retry';
+      }
+    }
+
+    async function loadSg(which) {
+      const d = await loadScriptOnce('bay_area_gis_data.js', 'CA_GIS_DATA');
+      const colFn = s => ({ sg_nsl: '#D42E12', sg_ewl: '#009645', sg_nel: '#9900AA', sg_ccl: '#FA9E0D', sg_dtl: '#005EC4', sg_tel: '#9D5B25', sg_lrt: '#94a3b8' }[s.c] || '#14b8a6');
+      if (which === 'mrt' && !map.getSource('sg-mrt')) {
+        const segs = d.metro.filter(s => s.c.startsWith('sg_'));
+        addRailGeoJSONLayer('sg-mrt', segsToGeoJSON(segs, colFn, true), 3.4);
+        document.getElementById('st-sg-mrt').textContent = `✓ (${segs.length})`;
+      }
+      if (which === 'ktm' && !map.getSource('sg-ktm')) {
+        const segs = d.rail.filter(s => s.c === 'sg_ktm');
+        addRailGeoJSONLayer('sg-ktm', segsToGeoJSON(segs, colFn, false), 3.2);
+        document.getElementById('st-sg-ktm').textContent = `✓ (${segs.length})`;
+      }
+    }
+
+    async function loadChina(which) {
+      const stMap = { hsr: 'st-cn-hsr', main: 'st-cn-main', metro: 'st-cn-metro' };
+      document.getElementById(stMap[which]).textContent = 'Loading...';
+      const d = await loadScriptOnce('gis_china_rail.js', 'CHINA_RAIL_DATA');
+      if (which === 'hsr' && !map.getSource('cn-hsr')) {
+        addRailGeoJSONLayer('cn-hsr', segsToGeoJSON(d.hsr, s => s.c === 'cn_jingguang' ? '#ff2e63' : (s.c === 'cn_jinghu' ? '#f97316' : '#f43f5e'), false), 2.8);
+        document.getElementById('st-cn-hsr').textContent = `✓ (${d.hsr.length})`;
+      }
+      if (which === 'main' && !map.getSource('cn-main')) {
+        addRailGeoJSONLayer('cn-main', segsToGeoJSON(d.main, () => '#2dd4bf', false), 1.8);
+        document.getElementById('st-cn-main').textContent = `✓ (${d.main.length})`;
+      }
+      if (which === 'metro' && !map.getSource('cn-metro')) {
+        addRailGeoJSONLayer('cn-metro', segsToGeoJSON(d.metro, () => '#38bdf8', true), 2.8);
+        document.getElementById('st-cn-metro').textContent = `✓ (${d.metro.length})`;
+      }
+    }
+
+    async function loadUS(which) {
+      if (which === 'amtrak' && !map.getSource('us-amtrak')) {
+        document.getElementById('st-us-amtrak').textContent = 'Loading...';
+        const d = await loadScriptOnce('gis_us_rail.js', 'US_RAIL_DATA');
+        addRailGeoJSONLayer('us-amtrak', segsToGeoJSON(d.amtrak, s => s.c === 'us_acela' ? '#ff2e63' : (s.c === 'us_brightline' ? '#facc15' : '#38bdf8'), false), 2.8);
+        document.getElementById('st-us-amtrak').textContent = `✓ (${d.amtrak.length})`;
+      }
+      if (which === 'metro' && !map.getSource('us-metro')) {
+        document.getElementById('st-us-metro').textContent = 'Loading...';
+        const d1 = await loadScriptOnce('gis_us_rail.js', 'US_RAIL_DATA');
+        const d2 = await loadScriptOnce('bay_area_gis_data.js', 'CA_GIS_DATA');
+        const caMetros = d2.metro.filter(s => ['bart','lametro','muni','vta','sacrt','sdtrolley','lightrail'].includes(s.c));
+        const all = [...d1.metro, ...caMetros];
+        addRailGeoJSONLayer('us-metro', segsToGeoJSON(all, () => '#818cf8', true), 2.8);
+        document.getElementById('st-us-metro').textContent = `✓ (${all.length})`;
+      }
+      if (which === 'ca_rail' && !map.getSource('ca-rail')) {
+        document.getElementById('st-ca-rail').textContent = 'Loading...';
+        const d2 = await loadScriptOnce('bay_area_gis_data.js', 'CA_GIS_DATA');
+        const segs = d2.rail.filter(s => ['caltrain','metrolink','smart','coaster','surfliner','capitol','regional'].includes(s.c));
+        addRailGeoJSONLayer('ca-rail', segsToGeoJSON(segs, s => s.c === 'caltrain' || s.c === 'metrolink' ? '#ef4444' : '#14b8a6', false), 2.8);
+        document.getElementById('st-ca-rail').textContent = `✓ (${segs.length})`;
+      }
+    }
+
+    async function loadEurope(which) {
+      const stMap = { hsr: 'st-eu-hsr', main: 'st-eu-main', metro: 'st-eu-metro' };
+      document.getElementById(stMap[which]).textContent = 'Loading...';
+      const d = await loadScriptOnce('gis_europe_rail.js', 'EUROPE_RAIL_DATA');
+      if (which === 'hsr' && !map.getSource('eu-hsr')) {
+        addRailGeoJSONLayer('eu-hsr', segsToGeoJSON(d.hsr, () => '#f43f5e', false), 3.0);
+        document.getElementById('st-eu-hsr').textContent = `✓ (${d.hsr.length})`;
+      }
+      if (which === 'main' && !map.getSource('eu-main')) {
+        addRailGeoJSONLayer('eu-main', segsToGeoJSON(d.main, () => '#22d3ee', false), 1.8);
+        document.getElementById('st-eu-main').textContent = `✓ (${d.main.length})`;
+      }
+      if (which === 'metro' && !map.getSource('eu-metro')) {
+        addRailGeoJSONLayer('eu-metro', segsToGeoJSON(d.metro, () => '#a78bfa', true), 2.8);
+        document.getElementById('st-eu-metro').textContent = `✓ (${d.metro.length})`;
+      }
+    }
+
+    // ==============================
+    // 6. LIVE RADARS (FLIGHTS + SHIPS + AMTRAK TRAINS — VIEWPORT GATED!)
+    // ==============================
+    let flightTimer = null, shipTimer = null, trainTimer = null;
+
+    function createArrowIcon(color, shape = 'plane') {
+      const svg = shape === 'plane'
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24"><path fill="${color}" stroke="#020617" stroke-width="1.2" d="M12 2L14.5 9.5L22 12L14.5 14.5L13.5 21L12 19.5L10.5 21L9.5 14.5L2 12L9.5 9.5Z"/></svg>`
+        : shape === 'ship'
+          ? `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="${color}" stroke="#020617" stroke-width="1.4" d="M12 2L18 19L12 16L6 19Z"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="${color}" stroke="#ffffff" stroke-width="2.2"/></svg>`;
+      return new Promise(res => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      });
+    }
+
+    function createLabelBgImage(fillStyle, strokeStyle) {
+      const w = 64, h = 40, r = 10, pad = 2;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(w - pad - r, pad);
+      ctx.quadraticCurveTo(w - pad, pad, w - pad, pad + r);
+      ctx.lineTo(w - pad, h - pad - r);
+      ctx.quadraticCurveTo(w - pad, h - pad, w - pad - r, h - pad);
+      ctx.lineTo(pad + r, h - pad);
+      ctx.quadraticCurveTo(pad, h - pad, pad, h - pad - r);
+      ctx.lineTo(pad, pad + r);
+      ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = strokeStyle;
+      ctx.stroke();
+      return ctx.getImageData(0, 0, w, h);
+    }
+
+    const LABEL_BG_STYLES = {
+      none:  { icon: 'lbl-bg-dark',  iconOpacity: 0, textColor: '#ffffff', haloColor: '#020617',                 haloWidth: 1.8 },
+      dark:  { icon: 'lbl-bg-dark',  iconOpacity: 1, textColor: '#f8fafc', haloColor: 'rgba(2, 6, 23, 0.4)',     haloWidth: 0.6 },
+      light: { icon: 'lbl-bg-light', iconOpacity: 1, textColor: '#0f172a', haloColor: 'rgba(255, 255, 255, 0.5)', haloWidth: 0.4 },
+      amber: { icon: 'lbl-bg-amber', iconOpacity: 1, textColor: '#0f172a', haloColor: 'rgba(254, 243, 199, 0.4)', haloWidth: 0.4 }
+    };
+    let labelBgMode = localStorage.getItem('global_rail_label_bg') || 'dark';
+    if (!LABEL_BG_STYLES[labelBgMode]) labelBgMode = 'dark';
+
+    function applyLabelBgStyle(mode) {
+      if (!LABEL_BG_STYLES[mode]) mode = 'dark';
+      labelBgMode = mode;
+      localStorage.setItem('global_rail_label_bg', mode);
+      const sel = document.getElementById('sel-label-bg');
+      if (sel) sel.value = mode;
+      if (!map.getLayer('landmarks-lbl')) return;
+      const cfg = LABEL_BG_STYLES[mode];
+      map.setLayoutProperty('landmarks-lbl', 'icon-image', cfg.icon);
+      map.setPaintProperty('landmarks-lbl', 'icon-opacity', cfg.iconOpacity);
+      map.setPaintProperty('landmarks-lbl', 'text-color', cfg.textColor);
+      map.setPaintProperty('landmarks-lbl', 'text-halo-color', cfg.haloColor);
+      map.setPaintProperty('landmarks-lbl', 'text-halo-width', cfg.haloWidth);
+    }
+
+    async function fetchFlights() {
+      const stEl = document.getElementById('status-flights');
+      const c = map.getCenter();
+      const dist = map.getZoom() < 6 ? 250 : (map.getZoom() < 9 ? 160 : 80);
+      let r;
+      try {
+        r = await fetch(`${API_BASE}/api/flights?lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}&dist=${dist}`);
+      } catch (_) {
+        stEl.textContent = 'Start server.py';
+        stEl.className = 'text-[10px] text-rose-400';
+        return;
+      }
+      if (!r.ok) {
+        stEl.textContent = `HTTP ${r.status}`;
+        stEl.className = 'text-[10px] text-rose-400';
+        return;
+      }
+      try {
+        const d = await r.json();
+        const gj = {
+          type: 'FeatureCollection',
+          features: (d.planes || []).map(p => ({
+            type: 'Feature',
+            properties: p,
+            geometry: { type: 'Point', coordinates: [p.lon, p.lat] }
+          }))
+        };
+        await Promise.race([radarReadyPromise, new Promise(res => setTimeout(res, 1500))]);
+        ensureRadarSources();
+        map.getSource('live-flights')?.setData(gj);
+        stEl.textContent = `LIVE ✓ (${d.count})`;
+        stEl.className = 'text-[10px] text-sky-400';
+      } catch (err) {
+        console.error('fetchFlights render error:', err);
+        stEl.textContent = 'Render err';
+        stEl.className = 'text-[10px] text-amber-300';
+      }
+    }
+
+    async function fetchShips() {
+      const b = map.getBounds();
+      const bbox = `${b.getSouth().toFixed(3)},${b.getWest().toFixed(3)},${b.getNorth().toFixed(3)},${b.getEast().toFixed(3)}`;
+      const stEl = document.getElementById('status-ships');
+      const bEl = document.getElementById('server-badge');
+      let r;
+      try {
+        r = await fetch(`${API_BASE}/api/ships?bbox=${bbox}`);
+      } catch (_) {
+        stEl.textContent = 'Start server.py';
+        stEl.className = 'text-[10px] text-rose-400';
+        stEl.title = '';
+        return;
+      }
+      if (!r.ok) {
+        stEl.textContent = `HTTP ${r.status}`;
+        stEl.className = 'text-[10px] text-rose-400';
+        return;
+      }
+      try {
+        const d = await r.json();
+        const gj = {
+          type: 'FeatureCollection',
+          features: (d.ships || []).map(s => ({
+            type: 'Feature',
+            properties: s,
+            geometry: { type: 'Point', coordinates: [s.lon, s.lat] }
+          }))
+        };
+        await Promise.race([radarReadyPromise, new Promise(res => setTimeout(res, 1500))]);
+        ensureRadarSources();
+        map.getSource('live-ships')?.setData(gj);
+        if (d.connected) {
+          stEl.textContent = `LIVE ✓ (${d.count}/${d.total_cached})`;
+          stEl.className = 'text-[10px] text-emerald-400';
+          stEl.title = 'Live AISStream WebSocket connected';
+          if (bEl) {
+            bEl.textContent = `AIS ✓ (${d.total_cached})`;
+            bEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-300';
+            bEl.title = stEl.title;
+          }
+        } else if (d.total_cached > 0) {
+          stEl.textContent = `Cached (${d.count}/${d.total_cached}) · Reconnecting`;
+          stEl.className = 'text-[10px] text-amber-300';
+          stEl.title = d.error ? `AISStream: ${d.error}` : 'Showing cached vessels while reconnecting to AISStream';
+          if (bEl) {
+            bEl.textContent = `AIS Cached (${d.total_cached}) · Reconnecting`;
+            bEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-300';
+            bEl.title = stEl.title;
+          }
+        } else if (d.count > 0 && d.rest_supplement) {
+          stEl.textContent = `REST ✓ (${d.count}) · AIS Reconnecting`;
+          stEl.className = 'text-[10px] text-sky-300';
+          stEl.title = d.error ? `AISStream: ${d.error}` : 'Using Digitraffic REST supplement while AISStream reconnects';
+        } else {
+          stEl.textContent = 'Connecting...';
+          stEl.className = 'text-[10px] text-slate-400';
+          stEl.title = d.error ? `AISStream: ${d.error}` : 'Connecting to AISStream...';
+        }
+      } catch (err) {
+        console.error('fetchShips render error:', err);
+        stEl.textContent = 'Render err';
+        stEl.className = 'text-[10px] text-amber-300';
+      }
+    }
+
+    async function fetchAmtrakLive() {
+      const stEl = document.getElementById('status-amtrak-live');
+      let r;
+      try {
+        r = await fetch(`${API_BASE}/api/trains`);
+      } catch (_) {
+        stEl.textContent = 'Start server.py';
+        stEl.className = 'text-[10px] text-rose-400';
+        return;
+      }
+      if (!r.ok) {
+        stEl.textContent = `HTTP ${r.status}`;
+        stEl.className = 'text-[10px] text-rose-400';
+        return;
+      }
+      try {
+        const d = await r.json();
+        const gj = {
+          type: 'FeatureCollection',
+          features: (d.trains || []).map(t => ({
+            type: 'Feature',
+            properties: t,
+            geometry: { type: 'Point', coordinates: [t.lon, t.lat] }
+          }))
+        };
+        await Promise.race([radarReadyPromise, new Promise(res => setTimeout(res, 1500))]);
+        ensureRadarSources();
+        map.getSource('live-trains')?.setData(gj);
+        stEl.textContent = `LIVE ✓ (${d.count})`;
+        stEl.className = 'text-[10px] text-amber-300';
+      } catch (err) {
+        console.error('fetchAmtrakLive render error:', err);
+        stEl.textContent = 'Render err';
+        stEl.className = 'text-[10px] text-amber-300';
+      }
+    }
+
+    // ==============================
+    // 7. ESRI WAYBACK HISTORICAL SATELLITE TIME MACHINE (2014 -> 2026)
+    // ==============================
+    let waybackReleases = [];
+    async function initWayback() {
+      if (waybackReleases.length) return;
+      try {
+        const r = await fetch(`${API_BASE}/api/wayback`);
+        const d = await r.json();
+        waybackReleases = d.releases || [];
+      } catch (_) {
+        waybackReleases = [];
+      }
+      waybackReleases.push({ year: 'Latest', date: 'Latest', url: null });
+      const sl = document.getElementById('wayback-slider');
+      sl.max = waybackReleases.length - 1;
+      sl.value = waybackReleases.length - 1;
+      document.getElementById('wayback-label').textContent = 'Latest';
+    }
+
+    function applyWaybackIndex(idx) {
+      const item = waybackReleases[idx];
+      if (!item) return;
+      document.getElementById('wayback-label').textContent = item.date;
+      if (map.getLayer('layer-wayback')) map.removeLayer('layer-wayback');
+      if (map.getSource('src-wayback')) map.removeSource('src-wayback');
+      if (!item.url) return; // Latest uses default esri-sat
+      map.addSource('src-wayback', { type: 'raster', tiles: [item.url], tileSize: 256, maxzoom: 19 });
+      map.addLayer({ id: 'layer-wayback', type: 'raster', source: 'src-wayback' }, 'base-labels');
+    }
+
+    // ==============================
+    // 8. 3D RAIL CORRIDOR FLY-ALONG TOUR (DRONE MODE!)
+    // ==============================
+    const TOURS = {
+      uae_hsr:    { name: '🇦🇪 阿布扎比 ↔ 迪拜 350km/h 高铁走廊', zoom: 11.5, pts: [[54.375,24.495],[54.5297,24.3339],[54.605,24.485],[54.650,24.440],[55.165,24.895],[55.1678,25.0172],[55.2744,25.1972],[55.335,25.225]] },
+      dubai_red:  { name: '🇦🇪 迪拜地铁红线全景漫游', zoom: 13.5, pts: [[55.3657,25.2532],[55.318,25.266],[55.2819,25.2192],[55.2744,25.1972],[55.200,25.118],[55.140,25.078],[55.1171,25.1304]] },
+      jingguang:  { name: '🇨🇳 京广高铁 (武汉站 → 长沙 → 广州南)', zoom: 8.5, pts: [[114.4241,30.6068],[113.90,29.50],[113.0653,28.1476],[112.95,26.85],[113.25,25.20],[113.2690,22.9891]] },
+      sg_nsl:     { name: '🇸🇬 新加坡全景 (樟宜 → 滨海湾 → 兀兰)', zoom: 13.0, pts: [[103.9915,1.3644],[103.900,1.318],[103.8607,1.2834],[103.835,1.305],[103.848,1.370],[103.786,1.437],[103.7694,1.4457]] },
+      alps_sbb:   { name: '🇨🇭 阿尔卑斯圣哥达 3D 穿越 (苏黎世 → 米兰)', zoom: 10.5, pts: [[8.5402,47.3779],[8.52,47.17],[8.63,46.88],[8.78,46.55],[8.95,46.19],[9.02,45.83],[9.2043,45.4859]] },
+      us_acela:   { name: '🇺🇸 美国东北走廊 Acela (纽约 → 华盛顿)', zoom: 9.2, pts: [[-73.9935,40.7506],[-74.16,40.73],[-74.75,40.22],[-75.18,39.95],[-76.61,39.30],[-77.0063,38.8977]] },
+      ca_caltrain:{ name: '🇺🇸 加州半岛 Caltrain (旧金山 → 硅谷)', zoom: 11.8, pts: [[-122.394,37.776],[-122.386,37.600],[-122.275,37.510],[-122.165,37.443],[-122.076,37.394],[-121.902,37.330]] }
+    };
+
+    let tourRAF = null, tourPaused = false, tourState = null;
+    function bearingBetween(a, b) {
+      const [lon1, lat1] = a.map(x => x * Math.PI / 180);
+      const [lon2, lat2] = b.map(x => x * Math.PI / 180);
+      const y = Math.sin(lon2 - lon1) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(lon2 - lon1);
+      return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+    }
+    function startTour(key) {
+      stopTour();
+      const t = TOURS[key];
+      if (!t) return;
+      document.getElementById('tour-title').textContent = '🎥 ' + t.name;
+      document.getElementById('tour-bar').classList.remove('hidden');
+      tourPaused = false;
+      document.getElementById('btn-tour-pause').textContent = '⏸';
+      tourState = { pts: t.pts, zoom: t.zoom, seg: 0, frac: 0, lastTs: performance.now() };
+      map.jumpTo({ center: t.pts[0], zoom: t.zoom, pitch: 64, bearing: bearingBetween(t.pts[0], t.pts[1]) });
+
+      const step = (now) => {
+        if (!tourState) return;
+        const dt = Math.min(0.05, (now - tourState.lastTs) / 1000);
+        tourState.lastTs = now;
+        if (!tourPaused) {
+          tourState.frac += dt * 0.22; // ~4.5s per segment
+          if (tourState.frac >= 1) {
+            tourState.frac -= 1;
+            tourState.seg += 1;
+            if (tourState.seg >= tourState.pts.length - 1) { stopTour(); return; }
+          }
+          const a = tourState.pts[tourState.seg], b = tourState.pts[tourState.seg + 1];
+          const lon = a[0] + (b[0] - a[0]) * tourState.frac;
+          const lat = a[1] + (b[1] - a[1]) * tourState.frac;
+          const brg = bearingBetween(a, b);
+          map.easeTo({ center: [lon, lat], bearing: brg, pitch: 64, zoom: tourState.zoom, duration: 120, easing: x => x });
+          const pct = ((tourState.seg + tourState.frac) / (tourState.pts.length - 1)) * 100;
+          document.getElementById('tour-prog').style.width = pct.toFixed(1) + '%';
+        }
+        tourRAF = requestAnimationFrame(step);
+      };
+      tourRAF = requestAnimationFrame(step);
+    }
+    function stopTour() {
+      if (tourRAF) cancelAnimationFrame(tourRAF);
+      tourRAF = null; tourState = null;
+      document.getElementById('tour-bar').classList.add('hidden');
+    }
+
+    // ==============================
+    // 9. NON-BLOCKING MAP INIT: LAYERS, ICONS, LANDMARKS, MEGAPROJECTS & HEALTH CHECK
+    // ==============================
+    let mapBooted = false;
+    let styleReady = false;
+    let resolveRadarReady;
+    const radarReadyPromise = new Promise(res => { resolveRadarReady = res; });
+
+    function ensureRadarSources() {
+      if (!styleReady) return false;
+      if (!map.getSource('live-flights')) map.addSource('live-flights', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!map.getSource('live-ships'))   map.addSource('live-ships',   { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!map.getSource('live-trains'))  map.addSource('live-trains',  { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      return true;
+    }
+
+    function ensure3DBuildingsLayer() {
+      try {
+        if (!styleReady) return;
+        if (!map.getSource('openfreemap')) {
+          map.addSource('openfreemap', { type: 'vector', url: 'https://tiles.openfreemap.org/planet' });
+        }
+        const chk = document.getElementById('chk-3d-bldg');
+        const vis = chk && chk.checked ? 'visible' : 'none';
+        if (!map.getLayer('3d-buildings')) {
+          const beforeId = map.getLayer('selected-rail') ? 'selected-rail' : undefined;
+          map.addLayer({
+            id: '3d-buildings',
+            type: 'fill-extrusion',
+            source: 'openfreemap',
+            'source-layer': 'building',
+            minzoom: 13,
+            filter: ['!=', ['get', 'hide_3d'], true],
+            layout: { visibility: vis },
+            paint: {
+              'fill-extrusion-color': [
+                'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 10],
+                0, '#cbd5e1',
+                35, '#94a3b8',
+                90, '#38bdf8',
+                220, '#f59e0b',
+                500, '#f43f5e'
+              ],
+              'fill-extrusion-height': [
+                'interpolate', ['linear'], ['zoom'],
+                13, 0,
+                14, ['coalesce', ['get', 'render_height'], 10]
+              ],
+              'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+              'fill-extrusion-opacity': 0.78
+            }
+          }, beforeId);
+        } else {
+          map.setLayoutProperty('3d-buildings', 'visibility', vis);
+        }
+      } catch (err) {
+        console.warn('3D buildings layer deferred/unavailable:', err);
+      }
+    }
+
+    let healthTimer = null;
+    async function refreshHealthBadge() {
+      try {
+        const h = await (await fetch(`${API_BASE}/api/health`)).json();
+        const b = document.getElementById('server-badge');
+        if (h.ais_connected) {
+          b.textContent = `AIS ✓ (${h.ais_ships_cached})`;
+          b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-300';
+          b.title = 'Live AISStream WebSocket connected';
+        } else if (h.ais_ships_cached > 0) {
+          b.textContent = `AIS Cached (${h.ais_ships_cached}) · Reconnecting`;
+          b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-300';
+          b.title = h.ais_error ? `AISStream: ${h.ais_error}` : 'Reconnecting to AISStream';
+          clearTimeout(healthTimer);
+          healthTimer = setTimeout(refreshHealthBadge, 6000);
+        } else {
+          b.textContent = 'Server ✓ · AIS Connecting';
+          b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-900/70 text-sky-300';
+          b.title = h.ais_error ? `AISStream: ${h.ais_error}` : 'Connecting to AISStream';
+          clearTimeout(healthTimer);
+          healthTimer = setTimeout(refreshHealthBadge, 6000);
+        }
+      } catch (_) {
+        const b = document.getElementById('server-badge');
+        b.textContent = 'Offline';
+        b.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-900/70 text-rose-300';
+      }
+    }
+    refreshHealthBadge();
+
+    async function bootMapLayersOnce() {
+      if (mapBooted) return;
+      mapBooted = true;
+      styleReady = true;
+
+      // Selected rail highlight layer
+      if (!map.getSource('selected-rail')) {
+        map.addSource('selected-rail', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      }
+      if (!map.getLayer('selected-rail')) {
+        map.addLayer({ id: 'selected-rail', type: 'line', source: 'selected-rail', paint: { 'line-color': '#fef08a', 'line-width': 5.5, 'line-opacity': 1 } });
+      }
+
+      // Megaproject Polygons & Planned Corridor Lines
+      if (!map.getSource('mega-polys')) {
+        map.addSource('mega-polys', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: MEGAPROJECT_POLYGONS.map(p => ({ type: 'Feature', properties: p, geometry: { type: 'Polygon', coordinates: [p.coords] } })) }
+        });
+      }
+      if (!map.getLayer('mega-polys-fill')) map.addLayer({ id: 'mega-polys-fill', type: 'fill', source: 'mega-polys', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.24 } });
+      if (!map.getLayer('mega-polys-line')) map.addLayer({ id: 'mega-polys-line', type: 'line', source: 'mega-polys', paint: { 'line-color': ['get', 'color'], 'line-width': 2.2, 'line-dasharray': [4, 3] } });
+
+      if (!map.getSource('mega-lines')) {
+        map.addSource('mega-lines', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: MEGAPROJECT_LINES.map(l => ({ type: 'Feature', properties: l, geometry: { type: 'LineString', coordinates: l.coords } })) }
+        });
+      }
+      if (!map.getLayer('mega-lines')) map.addLayer({ id: 'mega-lines', type: 'line', source: 'mega-lines', paint: { 'line-color': ['get', 'color'], 'line-width': 4.0, 'line-dasharray': [5, 3] } });
+
+      // Landmarks & UAE Stations
+      const lmColor = { sight: '#f59e0b', city: '#38bdf8', airport: '#0284c7', station: '#10b981', mega: '#d946ef' };
+      if (!map.getSource('landmarks')) {
+        map.addSource('landmarks', {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: LANDMARKS.map((item, idx) => ({
+              type: 'Feature',
+              properties: { idx, shortZh: item.zh.short, shortEn: item.en.short, col: lmColor[item.type] || '#38bdf8' },
+              geometry: { type: 'Point', coordinates: [item.lon, item.lat] }
+            }))
+          }
+        });
+      }
+      if (!map.getLayer('landmarks-dots')) {
+        map.addLayer({ id: 'landmarks-dots', type: 'circle', source: 'landmarks', paint: { 'circle-radius': 7, 'circle-color': ['get', 'col'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
+      }
+      if (!map.hasImage('lbl-bg-dark')) {
+        map.addImage('lbl-bg-dark', createLabelBgImage('rgba(15, 23, 42, 0.88)', 'rgba(56, 189, 248, 0.85)'), { pixelRatio: 2, stretchX: [[16, 48]], stretchY: [[14, 26]], content: [10, 6, 54, 34] });
+      }
+      if (!map.hasImage('lbl-bg-light')) {
+        map.addImage('lbl-bg-light', createLabelBgImage('rgba(248, 250, 252, 0.93)', 'rgba(71, 85, 105, 0.85)'), { pixelRatio: 2, stretchX: [[16, 48]], stretchY: [[14, 26]], content: [10, 6, 54, 34] });
+      }
+      if (!map.hasImage('lbl-bg-amber')) {
+        map.addImage('lbl-bg-amber', createLabelBgImage('rgba(251, 191, 36, 0.93)', 'rgba(15, 23, 42, 0.85)'), { pixelRatio: 2, stretchX: [[16, 48]], stretchY: [[14, 26]], content: [10, 6, 54, 34] });
+      }
+      if (!map.getLayer('landmarks-lbl')) {
+        map.addLayer({
+          id: 'landmarks-lbl', type: 'symbol', source: 'landmarks',
+          layout: {
+            'icon-image': 'lbl-bg-dark',
+            'icon-text-fit': 'both',
+            'icon-text-fit-padding': [2, 6, 2, 6],
+            'icon-allow-overlap': false,
+            'text-font': ['Noto Sans Regular'],
+            'text-field': ['get', lang === 'zh' ? 'shortZh' : 'shortEn'],
+            'text-size': 11,
+            'text-offset': [0, -1.25],
+            'text-anchor': 'bottom',
+            'text-allow-overlap': false
+          },
+          paint: {
+            'icon-opacity': 1,
+            'text-color': '#f8fafc',
+            'text-halo-color': 'rgba(2, 6, 23, 0.4)',
+            'text-halo-width': 0.6
+          }
+        });
+      }
+      applyLabelBgStyle(labelBgMode);
+
+      // Live Radar Empty Sources immediately (no waiting on remote tiles or icons!)
+      ensureRadarSources();
+
+      // Sync initial layer visibility immediately from checkboxes
+      setLayerVis(['landmarks-dots'], document.getElementById('chk-pins').checked);
+      setLayerVis(['landmarks-lbl'], document.getElementById('chk-labels').checked);
+      setLayerVis(['mega-polys-fill', 'mega-polys-line', 'mega-lines'], document.getElementById('chk-me-mega').checked);
+      if (map.getLayer('layer-orm')) map.setLayoutProperty('layer-orm', 'visibility', document.getElementById('chk-orm').checked ? 'visible' : 'none');
+
+      // Click handlers for Landmarks, Megaprojects & Live Radars
+      ['landmarks-dots', 'landmarks-lbl', 'mega-polys-fill', 'mega-lines', 'live-flights', 'live-ships', 'live-trains'].forEach(lid => {
+        map.on('mouseenter', lid, () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', lid, () => { map.getCanvas().style.cursor = ''; });
+      });
+
+      const onLmClick = (e) => {
+        const item = LANDMARKS[e.features[0].properties.idx];
+        const links = item.wiki ? [{ label: '🌐 Wikipedia', url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.wiki)}` }] : [];
+        if (item.type === 'station') links.unshift({ label: '🎫 Etihad Rail', url: 'https://www.etihadrail.ae/', primary: true });
+        showCard({ tag: item.type === 'station' ? '🚆 UAE Passenger Station' : (item.type === 'mega' ? '🏗️ Megaproject' : 'Landmark'), title: item[lang].name, body: item[lang].desc, wiki: item.wiki, links, lat: item.lat, lon: item.lon });
+      };
+      map.on('click', 'landmarks-dots', onLmClick);
+      map.on('click', 'landmarks-lbl', onLmClick);
+
+      map.on('click', 'mega-polys-fill', (e) => {
+        const p = e.features[0].properties;
+        showCard({ tag: '🏗️ Megaproject Zone', title: lang === 'zh' ? p.nameZh : p.nameEn, body: lang === 'zh' ? p.descZh : p.descEn, wiki: p.wiki, links: [{ label: '🌐 Wikipedia', url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki)}` }], lat: e.lngLat.lat, lon: e.lngLat.lng });
+      });
+      map.on('click', 'mega-lines', (e) => {
+        const p = e.features[0].properties;
+        showCard({ tag: '⚡ Planned / Under-Construction Corridor', title: lang === 'zh' ? p.nameZh : p.nameEn, body: lang === 'zh' ? p.descZh : p.descEn, wiki: p.wiki, links: [{ label: '🌐 Wikipedia', url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.wiki)}` }], lat: e.lngLat.lat, lon: e.lngLat.lng });
+      });
+
+      map.on('click', 'live-flights', async (e) => {
+        const p = e.features[0].properties;
+        const baseMeta = [
+          { k: lang === 'zh' ? '高度 / 升降率' : 'Altitude / VS', v: `${p.alt} ft (${p.vr > 0 ? '+' : ''}${p.vr || 0} fpm)` },
+          { k: lang === 'zh' ? '地速 / 航向' : 'Speed / Heading', v: `${p.gs} kt (${Math.round(p.gs * 1.852)} km/h) · ${p.hdg}°` },
+          { k: lang === 'zh' ? '机型 / 注册号' : 'Type / Reg', v: `${p.desc || p.type || 'Loading...'} · ${p.reg || p.hex}` }
+        ];
+        const title = `${p.callsign} ${p.type ? '(' + p.type + ')' : ''}`;
+        showCard({
+          tag: '✈️ Live Aircraft (ADS-B)', title,
+          body: lang === 'zh' ? '正在查询起降机场与航司信息...' : 'Looking up route & airline...',
+          meta: baseMeta,
+          links: [{ label: '✈️ FlightRadar24', url: `https://www.flightradar24.com/${encodeURIComponent(p.callsign)}`, primary: true }],
+          lat: p.lat, lon: p.lon
+        });
+        try {
+          const det = await (await fetch(`${API_BASE}/api/flight_detail?callsign=${encodeURIComponent(p.callsign)}&hex=${encodeURIComponent(p.hex)}`)).json();
+          if (document.getElementById('info-title').textContent !== title) return;
+          const richMeta = [
+            ...(det.route ? [{ k: lang === 'zh' ? '🛫 起降航线' : '🛫 Route', v: det.route }] : []),
+            ...(det.airline ? [{ k: lang === 'zh' ? '🏢 航空公司' : '🏢 Airline', v: det.airline }] : []),
+            ...(det.model ? [{ k: lang === 'zh' ? '✈️ 完整机型' : '✈️ Model', v: `${det.model} (${det.reg || p.reg || p.hex})` }] : []),
+            ...baseMeta
+          ];
+          showCard({
+            tag: '✈️ Live Aircraft (ADS-B + HexDB)', title,
+            body: det.route ? `${lang === 'zh' ? '实时航线' : 'Live Route'}: ${det.route}` : `ICAO Hex: ${p.hex} · Squawk: ${p.sq || '-'}`,
+            meta: richMeta,
+            links: [{ label: '✈️ FlightRadar24', url: `https://www.flightradar24.com/${encodeURIComponent(p.callsign)}`, primary: true }],
+            lat: p.lat, lon: p.lon
+          });
+        } catch (_) {}
+      });
+
+      map.on('click', 'live-ships', (e) => {
+        const s = e.features[0].properties;
+        const ageSec = typeof s.age_sec === 'number' ? s.age_sec : null;
+        const freshText = ageSec === null
+          ? null
+          : (ageSec < 90
+              ? (lang === 'zh' ? '实时 (<1分钟)' : 'Live (<1m)')
+              : (lang === 'zh' ? `缓存 (${Math.max(1, Math.round(ageSec / 60))}分钟前)` : `Cached (${Math.max(1, Math.round(ageSec / 60))}m ago)`));
+        const meta = [
+          ...(freshText ? [{ k: lang === 'zh' ? '数据状态' : 'Data Freshness', v: freshText }] : []),
+          ...(s.stype ? [{ k: lang === 'zh' ? '🚢 船型' : '🚢 Ship Type', v: s.stype }] : []),
+          ...(s.dest ? [{ k: lang === 'zh' ? '⚓ 目的港' : '⚓ Destination', v: s.dest }] : []),
+          ...(s.eta ? [{ k: lang === 'zh' ? '🕒 预计到达' : '🕒 ETA (UTC)', v: s.eta }] : []),
+          ...(s.dim ? [{ k: lang === 'zh' ? '📏 船体尺寸' : '📏 Dimensions', v: s.dim }] : []),
+          { k: lang === 'zh' ? '航速 / 航向' : 'Speed / Heading', v: `${s.sog} knots · ${s.hdg}°` },
+          { k: 'MMSI / IMO', v: `${s.mmsi}${s.imo ? ' / IMO ' + s.imo : ''}` }
+        ];
+        showCard({
+          tag: s.source ? `🚢 Vessel (${s.source})` : '🚢 Live Vessel (AISStream ~10m GPS)',
+          title: s.name,
+          body: s.dest ? `${lang === 'zh' ? '驶往目的港' : 'Bound for'}: ${s.dest}` : `MMSI: ${s.mmsi} (AIS GPS ~5–15m accuracy)`,
+          meta,
+          links: [{ label: '🚢 MarineTraffic', url: `https://www.marinetraffic.com/en/ais/details/ships/mmsi:${s.mmsi}`, primary: true }],
+          lat: s.lat, lon: s.lon
+        });
+      });
+
+      map.on('click', 'live-trains', (e) => {
+        const t = e.features[0].properties;
+        showCard({
+          tag: '🚆 Live Amtrak Train (30–60s GPS)', title: `${t.name} (#${t.num})`,
+          body: `${t.orig} → ${t.dest}`,
+          meta: [
+            { k: lang === 'zh' ? '实时时速' : 'Live Speed', v: `${t.vel} mph (${Math.round(t.vel * 1.609)} km/h) · ${t.hdg}` },
+            { k: lang === 'zh' ? '正晚点状态' : 'Status', v: t.status || 'Active' }
+          ],
+          links: [{ label: '🎫 Amtrak.com', url: 'https://www.amtrak.com/', primary: true }],
+          lat: t.lat, lon: t.lon
+        });
+      });
+
+      // Defer heavy/remote layers cleanly after first paint so map UI appears immediately!
+      requestAnimationFrame(() => setTimeout(() => {
+        ensure3DBuildingsLayer();
+        if (document.getElementById('chk-me-rail').checked) loadMideast('rail');
+        if (document.getElementById('chk-me-metro').checked) loadMideast('metro');
+        if (document.getElementById('chk-sg-mrt').checked) loadSg('mrt').then(() => setLayerVis(['sg-mrt'], document.getElementById('chk-sg-mrt').checked));
+        if (document.getElementById('chk-sg-ktm').checked) loadSg('ktm').then(() => setLayerVis(['sg-ktm'], document.getElementById('chk-sg-ktm').checked));
+        if (document.getElementById('chk-cn-hsr').checked) loadChina('hsr').then(() => setLayerVis(['cn-hsr'], document.getElementById('chk-cn-hsr').checked));
+        if (document.getElementById('chk-cn-main').checked) loadChina('main').then(() => setLayerVis(['cn-main'], document.getElementById('chk-cn-main').checked));
+        if (document.getElementById('chk-cn-metro').checked) loadChina('metro').then(() => setLayerVis(['cn-metro'], document.getElementById('chk-cn-metro').checked));
+        if (document.getElementById('chk-us-amtrak').checked) loadUS('amtrak').then(() => setLayerVis(['us-amtrak'], document.getElementById('chk-us-amtrak').checked));
+        if (document.getElementById('chk-us-metro').checked) loadUS('metro').then(() => setLayerVis(['us-metro'], document.getElementById('chk-us-metro').checked));
+        if (document.getElementById('chk-ca-rail').checked) loadUS('ca_rail').then(() => setLayerVis(['ca-rail'], document.getElementById('chk-ca-rail').checked));
+        if (document.getElementById('chk-eu-hsr').checked) loadEurope('hsr').then(() => setLayerVis(['eu-hsr'], document.getElementById('chk-eu-hsr').checked));
+        if (document.getElementById('chk-eu-main').checked) loadEurope('main').then(() => setLayerVis(['eu-main'], document.getElementById('chk-eu-main').checked));
+        if (document.getElementById('chk-eu-metro').checked) loadEurope('metro').then(() => setLayerVis(['eu-metro'], document.getElementById('chk-eu-metro').checked));
+        if (document.getElementById('chk-flights').checked) document.getElementById('chk-flights').dispatchEvent(new Event('change'));
+        if (document.getElementById('chk-ships').checked) document.getElementById('chk-ships').dispatchEvent(new Event('change'));
+        if (document.getElementById('chk-amtrak-live').checked) document.getElementById('chk-amtrak-live').dispatchEvent(new Event('change'));
+      }, 0));
+
+      // Load custom rotated icons in parallel and add radar symbol layers
+      try {
+        const [imgP, imgS, imgT] = await Promise.all([
+          createArrowIcon('#38bdf8', 'plane'),
+          createArrowIcon('#34d399', 'ship'),
+          createArrowIcon('#facc15', 'train')
+        ]);
+        if (!map.hasImage('icon-plane')) map.addImage('icon-plane', imgP);
+        if (!map.hasImage('icon-ship'))  map.addImage('icon-ship', imgS);
+        if (!map.hasImage('icon-train')) map.addImage('icon-train', imgT);
+        ensureRadarSources();
+        if (map.getSource('live-flights') && !map.getLayer('live-flights')) map.addLayer({ id: 'live-flights', type: 'symbol', source: 'live-flights', layout: { 'icon-image': 'icon-plane', 'icon-size': 0.85, 'icon-rotate': ['get', 'hdg'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true } });
+        if (map.getSource('live-ships')   && !map.getLayer('live-ships'))   map.addLayer({ id: 'live-ships',   type: 'symbol', source: 'live-ships',   layout: { 'icon-image': 'icon-ship',  'icon-size': 0.72, 'icon-rotate': ['get', 'hdg'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true } });
+        if (map.getSource('live-trains')  && !map.getLayer('live-trains'))  map.addLayer({ id: 'live-trains',  type: 'symbol', source: 'live-trains',  layout: { 'icon-image': 'icon-train', 'icon-size': 0.85, 'icon-allow-overlap': true } });
+      } finally {
+        resolveRadarReady();
+      }
+    }
+
+    map.on('style.load', bootMapLayersOnce);
+    map.on('load', bootMapLayersOnce);
+    if (map.isStyleLoaded()) bootMapLayersOnce();
+
+    // ==============================
+    // 10. UI EVENT WIRING
+    // ==============================
+    function applyLang() {
+      document.querySelectorAll('[data-zh][data-en]').forEach(el => { el.textContent = el.dataset[lang]; });
+      document.getElementById('btn-lang').textContent = lang === 'zh' ? 'English' : '中文';
+      localStorage.setItem('global_rail_lang', lang);
+      if (map.getLayer('landmarks-lbl')) map.setLayoutProperty('landmarks-lbl', 'text-field', ['get', lang === 'zh' ? 'shortZh' : 'shortEn']);
+      showCard({
+        tag: '3D WebGL Digital Twin',
+        title: lang === 'zh' ? '全球 3D 铁路、在建工程 & 实时空海铁雷达' : 'Global 3D Rail, Megaprojects & Live Radars',
+        body: lang === 'zh' ? '右键拖动可自由旋转 3D 视角！打开右侧“实时航空/船舶/Amtrak 雷达”即可看到实时飞机与货船，点击“🕰️ 时光机”查看 2014–2026 历史卫星对比，点击“▶ 漫游”体验 3D 沿线无人机飞行！' : 'Right-click drag to tilt/rotate in 3D! Toggle Live Aviation, AIS Ship, and Amtrak radars, drag the 2014–2026 Wayback Time Machine, or launch a 3D Rail Fly-Along tour!'
+      });
+    }
+    document.getElementById('btn-lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); });
+
+    // Basemap switching
+    const BASE_VIS = {
+      satHybrid: ['base-sat', 'base-labels'],
+      satPure:   ['base-sat'],
+      streets:   ['base-streets'],
+      topo:      ['base-topo'],
+      dark:      ['base-dark', 'base-dark-ref'],
+      light:     ['base-light', 'base-light-ref']
+    };
+    document.querySelectorAll('.base-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.base;
+        ['base-sat','base-labels','base-streets','base-topo','base-dark','base-dark-ref','base-light','base-light-ref'].forEach(id => {
+          map.setLayoutProperty(id, 'visibility', BASE_VIS[k].includes(id) ? 'visible' : 'none');
+        });
+        document.querySelectorAll('.base-btn').forEach(b => {
+          b.className = b.dataset.base === k ? 'base-btn px-2 py-1 rounded border border-sky-500 bg-sky-500/20 text-left font-medium cursor-pointer' : 'base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer';
+        });
+      });
+    });
+
+    // 3D Tilt / Buildings / Terrain / Wayback / Tour buttons
+    document.getElementById('btn-tilt-3d').addEventListener('click', () => map.easeTo({ pitch: 62, duration: 800 }));
+    document.getElementById('btn-flat-2d').addEventListener('click', () => map.easeTo({ pitch: 0, bearing: 0, duration: 800 }));
+    document.getElementById('chk-3d-bldg').addEventListener('change', e => {
+      ensure3DBuildingsLayer();
+      if (map.getLayer('3d-buildings')) map.setLayoutProperty('3d-buildings', 'visibility', e.target.checked ? 'visible' : 'none');
+    });
+    document.getElementById('btn-demo-sg3d').addEventListener('click', async () => {
+      document.getElementById('chk-3d-bldg').checked = true;
+      ensure3DBuildingsLayer();
+      if (map.getLayer('3d-buildings')) map.setLayoutProperty('3d-buildings', 'visibility', 'visible');
+      switchRegTab('sg');
+      document.getElementById('chk-sg-mrt').checked = true; await loadSg('mrt'); setLayerVis(['sg-mrt'], true);
+      // Fly directly to NUS UTown / Marina Bay in 3D!
+      map.flyTo({ center: [103.7735, 1.3040], zoom: 15.6, pitch: 62, bearing: -25, duration: 1500 });
+    });
+    document.getElementById('chk-terrain').addEventListener('change', e => map.setTerrain(e.target.checked ? { source: 'aws-dem', exaggeration: 1.5 } : null));
+    document.getElementById('btn-wayback').addEventListener('click', async () => {
+      await initWayback();
+      document.getElementById('wayback-bar').classList.toggle('hidden');
+    });
+    document.getElementById('btn-wayback-close').addEventListener('click', () => {
+      document.getElementById('wayback-bar').classList.add('hidden');
+      if (waybackReleases.length) applyWaybackIndex(waybackReleases.length - 1);
+    });
+    document.getElementById('wayback-slider').addEventListener('input', e => applyWaybackIndex(Number(e.target.value)));
+
+    document.getElementById('btn-tour-go').addEventListener('click', () => startTour(document.getElementById('tour-select').value));
+    document.getElementById('btn-tour-pause').addEventListener('click', () => { tourPaused = !tourPaused; document.getElementById('btn-tour-pause').textContent = tourPaused ? '▶' : '⏸'; });
+    document.getElementById('btn-tour-stop').addEventListener('click', stopTour);
+
+    // Live Radar Toggles
+    document.getElementById('chk-flights').addEventListener('change', e => {
+      clearInterval(flightTimer);
+      const stEl = document.getElementById('status-flights');
+      if (e.target.checked) {
+        stEl.textContent = 'Loading...';
+        stEl.className = 'text-[10px] text-sky-300';
+        fetchFlights();
+        flightTimer = setInterval(fetchFlights, 8000);
+      } else {
+        map.getSource('live-flights')?.setData({ type: 'FeatureCollection', features: [] });
+        stEl.textContent = 'OFF';
+        stEl.className = 'text-[10px] text-slate-400';
+      }
+    });
+    document.getElementById('chk-ships').addEventListener('change', e => {
+      clearInterval(shipTimer);
+      const stEl = document.getElementById('status-ships');
+      if (e.target.checked) {
+        stEl.textContent = 'Loading...';
+        stEl.className = 'text-[10px] text-emerald-300';
+        fetchShips();
+        shipTimer = setInterval(fetchShips, 8000);
+      } else {
+        map.getSource('live-ships')?.setData({ type: 'FeatureCollection', features: [] });
+        stEl.textContent = 'OFF';
+        stEl.className = 'text-[10px] text-slate-400';
+        stEl.title = '';
+      }
+    });
+    document.getElementById('chk-amtrak-live').addEventListener('change', e => {
+      clearInterval(trainTimer);
+      const stEl = document.getElementById('status-amtrak-live');
+      if (e.target.checked) {
+        stEl.textContent = 'Loading...';
+        stEl.className = 'text-[10px] text-amber-300';
+        fetchAmtrakLive();
+        trainTimer = setInterval(fetchAmtrakLive, 15000);
+      } else {
+        map.getSource('live-trains')?.setData({ type: 'FeatureCollection', features: [] });
+        stEl.textContent = 'OFF';
+        stEl.className = 'text-[10px] text-slate-400';
+      }
+    });
+    let moveDeb = null;
+    map.on('moveend', () => {
+      clearTimeout(moveDeb);
+      moveDeb = setTimeout(() => {
+        if (document.getElementById('chk-flights').checked) fetchFlights();
+        if (document.getElementById('chk-ships').checked) fetchShips();
+      }, 650);
+    });
+
+    // Live Europe Train Departures (Swiss SBB / OpenData Europe)
+    document.getElementById('btn-eu-dep').addEventListener('click', async () => {
+      const q = document.getElementById('eu-dep-input').value.trim() || 'Zürich HB';
+      const box = document.getElementById('eu-dep-box');
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="text-sky-400">Querying live European timetable...</div>';
+      try {
+        const d = await (await fetch(`${API_BASE}/api/departures?q=${encodeURIComponent(q)}`)).json();
+        if (!d.departures?.length) { box.innerHTML = '<div class="text-slate-400">No live departures found (try Zürich HB, Berlin, Milano, Paris, Munich, Wien).</div>'; return; }
+        box.innerHTML = `<div class="font-bold text-white pb-1 border-b border-slate-800">🚆 ${d.station}</div>` +
+          d.departures.map(x => `<div class="flex justify-between gap-1 py-0.5 border-b border-slate-900"><span class="text-amber-300 font-mono">${x.time}</span><span class="font-semibold text-sky-300">${x.line}</span><span class="truncate flex-1 text-slate-300">→ ${x.dir}</span><span class="text-slate-400">Pl.${x.platform}</span><span class="${x.delay > 0 ? 'text-rose-400' : 'text-emerald-400'}">${x.delay > 0 ? '+' + x.delay + 'm' : 'OK'}</span></div>`).join('');
+      } catch (_) { box.innerHTML = '<div class="text-rose-400">Error querying server.py</div>'; }
+    });
+
+    // Regional Tab Switcher
+    function switchRegTab(tabKey) {
+      document.querySelectorAll('.reg-tab').forEach(b => {
+        b.className = b.dataset.tab === tabKey
+          ? 'reg-tab px-1 py-1 rounded bg-sky-600 text-white cursor-pointer'
+          : 'reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer';
+      });
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabKey}`));
+    }
+    document.querySelectorAll('.reg-tab').forEach(b => b.addEventListener('click', () => switchRegTab(b.dataset.tab)));
+
+    // Separated Regional Vector Layer Checkboxes
+    document.getElementById('chk-pins').addEventListener('change', e => setLayerVis(['landmarks-dots'], e.target.checked));
+    document.getElementById('chk-labels').addEventListener('change', e => {
+      setLayerVis(['landmarks-lbl'], e.target.checked);
+      document.getElementById('sel-label-bg')?.classList.toggle('opacity-50', !e.target.checked);
+    });
+    document.getElementById('sel-label-bg').value = labelBgMode;
+    document.getElementById('sel-label-bg')?.classList.toggle('opacity-50', !document.getElementById('chk-labels').checked);
+    document.getElementById('sel-label-bg').addEventListener('change', e => {
+      applyLabelBgStyle(e.target.value);
+      const chk = document.getElementById('chk-labels');
+      if (chk && !chk.checked) {
+        chk.checked = true;
+        setLayerVis(['landmarks-lbl'], true);
+        e.target.classList.remove('opacity-50');
+      }
+    });
+    document.getElementById('chk-orm').addEventListener('change', e => map.setLayoutProperty('layer-orm', 'visibility', e.target.checked ? 'visible' : 'none'));
+
+    document.getElementById('chk-me-rail').addEventListener('change', async e => { if (e.target.checked) await loadMideast('rail'); setLayerVis(['me-rail'], e.target.checked); });
+    document.getElementById('chk-me-metro').addEventListener('change', async e => { if (e.target.checked) await loadMideast('metro'); setLayerVis(['me-metro'], e.target.checked); });
+    document.getElementById('chk-me-mega').addEventListener('change', e => setLayerVis(['mega-polys-fill', 'mega-polys-line', 'mega-lines'], e.target.checked));
+
+    document.getElementById('chk-sg-mrt').addEventListener('change', async e => { if (e.target.checked) await loadSg('mrt'); setLayerVis(['sg-mrt'], e.target.checked); });
+    document.getElementById('chk-sg-ktm').addEventListener('change', async e => { if (e.target.checked) await loadSg('ktm'); setLayerVis(['sg-ktm'], e.target.checked); });
+
+    document.getElementById('chk-cn-hsr').addEventListener('change', async e => { if (e.target.checked) await loadChina('hsr'); setLayerVis(['cn-hsr'], e.target.checked); });
+    document.getElementById('chk-cn-main').addEventListener('change', async e => { if (e.target.checked) await loadChina('main'); setLayerVis(['cn-main'], e.target.checked); });
+    document.getElementById('chk-cn-metro').addEventListener('change', async e => { if (e.target.checked) await loadChina('metro'); setLayerVis(['cn-metro'], e.target.checked); });
+
+    document.getElementById('chk-us-amtrak').addEventListener('change', async e => { if (e.target.checked) await loadUS('amtrak'); setLayerVis(['us-amtrak'], e.target.checked); });
+    document.getElementById('chk-us-metro').addEventListener('change', async e => { if (e.target.checked) await loadUS('metro'); setLayerVis(['us-metro'], e.target.checked); });
+    document.getElementById('chk-ca-rail').addEventListener('change', async e => { if (e.target.checked) await loadUS('ca_rail'); setLayerVis(['ca-rail'], e.target.checked); });
+
+    document.getElementById('chk-eu-hsr').addEventListener('change', async e => { if (e.target.checked) await loadEurope('hsr'); setLayerVis(['eu-hsr'], e.target.checked); });
+    document.getElementById('chk-eu-main').addEventListener('change', async e => { if (e.target.checked) await loadEurope('main'); setLayerVis(['eu-main'], e.target.checked); });
+    document.getElementById('chk-eu-metro').addEventListener('change', async e => { if (e.target.checked) await loadEurope('metro'); setLayerVis(['eu-metro'], e.target.checked); });
+
+    // Quick Jumps (auto-switches Regional Tab and loads only that region's core layer!)
+    const CAMERAS = {
+      dubai:    { center: [55.25, 25.16], zoom: 11.2, pitch: 52, tab: 'me' },
+      abudhabi: { center: [54.48, 24.44], zoom: 10.8, pitch: 48, tab: 'me' },
+      doha:     { center: [51.53, 25.31], zoom: 11.8, pitch: 48, tab: 'me' },
+      saudi:    { center: [42.00, 25.00], zoom: 5.5,  pitch: 35, tab: 'me' },
+      sg:       { center: [103.84, 1.33], zoom: 11.5, pitch: 48, tab: 'sg' },
+      china:    { center: [110.0, 33.5],  zoom: 4.5,  pitch: 30, tab: 'cn' },
+      wuhan:    { center: [114.32, 30.58],zoom: 11.0, pitch: 48, tab: 'cn', metro: true },
+      gz:       { center: [113.35, 23.02],zoom: 10.2, pitch: 48, tab: 'cn', metro: true },
+      eu:       { center: [8.5, 48.2],    zoom: 5.0,  pitch: 35, tab: 'eu' },
+      alps:     { center: [8.65, 46.65],  zoom: 9.2,  pitch: 65, tab: 'eu', dem: true },
+      us:       { center: [-96.5, 39.0],  zoom: 4.0,  pitch: 25, tab: 'us' },
+      bay:      { center: [-122.25, 37.65],zoom: 10.2,pitch: 50, tab: 'us', metro: true }
+    };
+    document.querySelectorAll('.focus-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const c = CAMERAS[btn.dataset.focus];
+        if (!c) return;
+        switchRegTab(c.tab);
+        if (c.dem) { document.getElementById('chk-terrain').checked = true; map.setTerrain({ source: 'aws-dem', exaggeration: 1.6 }); }
+        map.flyTo({ center: c.center, zoom: c.zoom, pitch: c.pitch, duration: 1100 });
+        if (c.tab === 'sg') { document.getElementById('chk-sg-mrt').checked = true; await loadSg('mrt'); setLayerVis(['sg-mrt'], true); }
+        if (c.tab === 'cn') {
+          document.getElementById('chk-cn-hsr').checked = true; await loadChina('hsr'); setLayerVis(['cn-hsr'], true);
+          if (c.metro) { document.getElementById('chk-cn-metro').checked = true; await loadChina('metro'); setLayerVis(['cn-metro'], true); }
+        }
+        if (c.tab === 'eu') { document.getElementById('chk-eu-hsr').checked = true; await loadEurope('hsr'); setLayerVis(['eu-hsr'], true); }
+        if (c.tab === 'us') {
+          document.getElementById('chk-us-amtrak').checked = true; await loadUS('amtrak'); setLayerVis(['us-amtrak'], true);
+          if (c.metro) { document.getElementById('chk-us-metro').checked = true; await loadUS('metro'); setLayerVis(['us-metro'], true); }
+        }
+      });
+    });
+
+    // Smart Booking Deep-Links (ready for Trip.com Affiliate ID!)
+    document.getElementById('btn-bk-trip').addEventListener('click', () => {
+      const f = encodeURIComponent(document.getElementById('bk-from').value.trim());
+      const t = encodeURIComponent(document.getElementById('bk-to').value.trim());
+      const aff = AFFILIATE_CONFIG.tripAllianceId ? `&Allianceid=${AFFILIATE_CONFIG.tripAllianceId}&SID=${AFFILIATE_CONFIG.tripSid}` : '';
+      window.open(`https://www.trip.com/flights/?dcity=${f}&acity=${t}${aff}`, '_blank');
+    });
+    document.getElementById('btn-bk-trainline').addEventListener('click', () => window.open('https://www.thetrainline.com/', '_blank'));
+    document.getElementById('btn-bk-12306').addEventListener('click', () => window.open('https://www.12306.cn/index/', '_blank'));
+
+    // Hybrid Search (Local + Photon OSM)
+    const sInput = document.getElementById('search-input'), sRes = document.getElementById('search-results'), sClr = document.getElementById('btn-search-clear');
+    let sDeb = null;
+    async function doSearch() {
+      const q = sInput.value.trim();
+      sClr.classList.toggle('hidden', !q);
+      if (!q) { sRes.classList.add('hidden'); return; }
+      const ql = q.toLowerCase();
+      const local = LANDMARKS.filter(i => `${i.zh.name} ${i.en.name} ${i.zh.desc}`.toLowerCase().includes(ql)).slice(0, 5)
+        .map(i => ({ title: i[lang].name, sub: '★ Curated', lat: i.lat, lon: i.lon, zoom: 13, item: i }));
+      let osm = [];
+      try {
+        const d = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`)).json();
+        osm = (d.features || []).map(f => ({ title: f.properties.name || q, sub: [f.properties.city, f.properties.country].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], zoom: 13 }));
+      } catch (_) {}
+      sRes.innerHTML = '';
+      [...local, ...osm].forEach(r => {
+        const b = document.createElement('button');
+        b.className = 'w-full text-left px-2 py-1.5 rounded hover:bg-sky-600/30 flex flex-col cursor-pointer';
+        b.innerHTML = `<span class="font-semibold text-white truncate">${r.title}</span><span class="text-[10px] text-slate-400 truncate">${r.sub}</span>`;
+        b.onclick = () => {
+          sRes.classList.add('hidden');
+          map.flyTo({ center: [r.lon, r.lat], zoom: r.zoom, pitch: 52, duration: 1100 });
+          showCard({ tag: 'Search Result', title: r.title, body: r.sub, wiki: r.item?.wiki || r.title.replace(/ /g, '_'), lat: r.lat, lon: r.lon });
+        };
+        sRes.appendChild(b);
+      });
+      sRes.classList.remove('hidden');
+    }
+    sInput.addEventListener('input', () => { clearTimeout(sDeb); sDeb = setTimeout(doSearch, 350); });
+    sInput.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(sDeb); doSearch(); } });
+    document.getElementById('btn-search-go').addEventListener('click', doSearch);
+    sClr.addEventListener('click', () => { sInput.value = ''; sClr.classList.add('hidden'); sRes.classList.add('hidden'); });
+
+    // Collapse Sidebar
+    document.getElementById('btn-collapse').addEventListener('click', () => { document.getElementById('sidebar').classList.add('hidden'); document.getElementById('btn-expand').classList.remove('hidden'); });
+    document.getElementById('btn-expand').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('hidden'); document.getElementById('btn-expand').classList.add('hidden'); });
+
+    applyLang();
+  </script>
+</body>
+</html>
