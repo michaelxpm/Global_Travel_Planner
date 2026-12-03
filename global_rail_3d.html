@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Global Rail 3D Digital Twin & Live Radar GIS | 全球 3D 铁路与实时空海铁雷达</title>
+  <title>Global Travel Planner & 3D GIS | 全球智能旅行规划 & 3D 实时探索</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,8 +17,12 @@
       border: 1px solid rgba(148, 163, 184, 0.24);
       color: #f1f5f9;
     }
-    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
+    .dash-sec > summary { list-style: none; cursor: pointer; user-select: none; }
+    .dash-sec > summary::-webkit-details-marker { display: none; }
+    .dash-sec summary .chev { display: inline-block; transition: transform 0.18s ease; }
+    .dash-sec[open] summary .chev { transform: rotate(180deg); }
     .maplibregl-ctrl-scale {
       background: rgba(15, 23, 42, 0.86) !important;
       color: #f8fafc !important;
@@ -57,24 +61,194 @@
       <div id="search-results" class="hidden mt-1.5 max-h-72 overflow-y-auto custom-scroll border-t border-slate-700/80 pt-1 space-y-0.5 text-xs"></div>
     </div>
 
-    <!-- Quick Global Camera Pills -->
-    <div class="glass rounded-xl px-2.5 py-1.5 shadow-xl hidden lg:flex flex-wrap items-center gap-1 text-[11px]">
-      <button data-focus="dubai"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 transition cursor-pointer font-semibold text-amber-300" data-zh="🇦🇪 迪拜" data-en="🇦🇪 Dubai"></button>
-      <button data-focus="abudhabi" class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 transition cursor-pointer text-amber-200" data-zh="阿布扎比" data-en="Abu Dhabi"></button>
-      <button data-focus="doha"   class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600 transition cursor-pointer text-rose-300" data-zh="🇶🇦 多哈" data-en="🇶🇦 Doha"></button>
-      <button data-focus="saudi"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 transition cursor-pointer text-emerald-300" data-zh="🇸🇦 沙特/NEOM" data-en="🇸🇦 Saudi"></button>
+    <!-- Editable Quick Global Camera Pills + AI Studio Trigger -->
+    <div id="quick-jump-bar" class="glass rounded-xl px-2 py-1.5 shadow-xl flex flex-wrap items-center gap-1 text-[11px]">
+      <button id="btn-ai-toggle" type="button" class="px-2 py-0.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white border border-indigo-400/60 transition cursor-pointer font-semibold flex items-center gap-1 shrink-0 shadow">
+        <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-slate-300 inline-block"></span>
+        <span data-zh="✨ AI 助手" data-en="✨ AI Studio"></span>
+      </button>
       <span class="text-slate-600">|</span>
-      <button data-focus="sg"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-600 transition cursor-pointer font-semibold text-rose-300" data-zh="🇸🇬 新加坡" data-en="🇸🇬 SG"></button>
-      <button data-focus="china"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-red-600 transition cursor-pointer font-semibold text-red-300" data-zh="🇨🇳 中国" data-en="🇨🇳 China"></button>
-      <button data-focus="wuhan"  class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 transition cursor-pointer" data-zh="武汉" data-en="Wuhan"></button>
-      <button data-focus="gz"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-600 transition cursor-pointer" data-zh="广深港" data-en="GZ/HK"></button>
-      <span class="text-slate-600">|</span>
-      <button data-focus="eu"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 transition cursor-pointer font-semibold text-emerald-300" data-zh="🇪🇺 欧洲" data-en="🇪🇺 Europe"></button>
-      <button data-focus="alps"   class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 transition cursor-pointer" data-zh="🇨🇭 阿尔卑斯3D" data-en="🇨🇭 Alps 3D"></button>
-      <button data-focus="us"     class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-blue-600 transition cursor-pointer font-semibold text-blue-300" data-zh="🇺🇸 美国" data-en="🇺🇸 US"></button>
-      <button data-focus="bay"    class="focus-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 transition cursor-pointer" data-zh="旧金山湾区" data-en="Bay Area"></button>
+      <div id="quick-jump-list" class="flex flex-wrap items-center gap-1"></div>
+      <button id="btn-jump-add" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-slate-700 cursor-pointer font-semibold">+ <span data-zh="添加" data-en="Add"></span></button>
+      <button id="btn-jump-edit" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white border border-slate-700 cursor-pointer" data-zh="✏️ 编辑" data-en="✏️ Edit"></button>
+      <button id="btn-jump-reset" type="button" class="hidden px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-600 text-rose-300 hover:text-white border border-slate-700 cursor-pointer" data-zh="↺ 重置" data-en="↺ Reset"></button>
+    </div>
+
+    <!-- Inline Add City / Save Current View Box -->
+    <div id="jump-add-box" class="hidden glass rounded-xl px-2.5 py-1.5 shadow-xl flex items-center gap-1.5 text-[11px] w-80 sm:w-[440px]">
+      <input id="jump-add-input" type="text" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400"
+        data-ph-zh="输入城市或国家（如 Tokyo / London / 瑞士）..." data-ph-en="Enter city or country (e.g. Tokyo, London, France)..." />
+      <button id="btn-jump-add-go" type="button" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer shrink-0" data-zh="添加" data-en="Add"></button>
+      <button id="btn-jump-save-view" type="button" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer shrink-0" title="Save current camera view" data-zh="📍 存当前视角" data-en="📍 Save View"></button>
     </div>
   </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold shadow-2xl"></div>
+
+  <!-- Left Dockable AI Travel Studio Drawer -->
+  <aside id="ai-drawer" class="glass fixed left-3 top-[116px] bottom-[150px] max-h-[calc(100vh-270px)] w-[355px] sm:w-[405px] z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+    <div class="px-3 py-2 border-b border-slate-700/70 flex items-center justify-between gap-2 bg-slate-900/70">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-sm">✨</span>
+        <span class="text-xs font-bold truncate" data-zh="AI 旅行规划工作室" data-en="AI Travel Studio"></span>
+        <span id="ai-model-badge" class="text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300 truncate max-w-[115px]">...</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <select id="ai-provider-select" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] text-slate-200 cursor-pointer" title="Switch LLM Provider">
+          <option value="gemini">Gemini (Free)</option>
+          <option value="deepseek">DeepSeek</option>
+        </select>
+        <button id="btn-ai-close" class="px-1.5 py-0.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">✕</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-1 p-1.5 bg-slate-900/50 border-b border-slate-700/60 text-[11px]">
+      <button id="tab-ai-chat" data-tab="chat" class="ai-tab-btn px-2 py-1.5 rounded-lg font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 cursor-pointer" data-zh="💬 AI 助手" data-en="💬 AI Chat"></button>
+      <button id="tab-ai-discover" data-tab="discover" class="ai-tab-btn px-2 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white cursor-pointer" data-zh="🧭 兴趣探索" data-en="🧭 Discover"></button>
+      <button id="tab-ai-paste" data-tab="paste" class="ai-tab-btn px-2 py-1.5 rounded-lg font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 cursor-pointer" data-zh="📋 粘贴导入" data-en="📋 Paste Notes"></button>
+    </div>
+
+    <!-- Tab 1: AI Chatbox -->
+    <div id="panel-ai-chat" class="hidden flex-1 flex flex-col min-h-0">
+      <div id="ai-quick-prompts" class="px-2.5 py-1.5 border-b border-slate-800 flex flex-wrap gap-1 text-[10px]">
+        <button class="ai-qp px-2 py-0.5 rounded-full bg-slate-800 hover:bg-indigo-600 text-slate-200 cursor-pointer" data-zh="规划东京3日铁路+城市探索" data-en="Plan a 3-day Tokyo rail & city trip"></button>
+        <button class="ai-qp px-2 py-0.5 rounded-full bg-slate-800 hover:bg-indigo-600 text-slate-200 cursor-pointer" data-zh="优化当前当天路线顺序" data-en="Optimize stop order of active day"></button>
+        <button class="ai-qp px-2 py-0.5 rounded-full bg-slate-800 hover:bg-indigo-600 text-slate-200 cursor-pointer" data-zh="加2个当前城市小众观景点" data-en="Add 2 scenic hidden viewpoints nearby"></button>
+      </div>
+      <div id="ai-chat-messages" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-2 text-[11.5px]"></div>
+      <div class="p-2 border-t border-slate-700/70 bg-slate-900/75 flex items-center gap-1.5">
+        <input id="ai-chat-input" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400"
+          data-ph-zh="让我规划路线、优化顺序或加景点..." data-ph-en="Ask me to plan a trip, optimize stops, or add places..." />
+        <button id="btn-ai-send" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer shrink-0" data-zh="发送" data-en="Send"></button>
+      </div>
+    </div>
+
+    <!-- Tab 2: Visual Vibe Cards + Stackable Interest Lenses + 3-Tier Filter -->
+    <div id="panel-ai-discover" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div class="p-2.5 space-y-2 border-b border-slate-700/70 text-[11px] bg-slate-900/40 shrink-0 max-h-[68%] overflow-y-auto custom-scroll">
+        <div class="flex items-center gap-1.5">
+          <input id="ai-disc-dest" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
+            data-ph-zh="输入目的地城市，如 Tokyo / London / 成都..." data-ph-en="Destination city (e.g. Tokyo, London, Kyoto)..." />
+          <button id="btn-ai-disc-clear" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10.5px] cursor-pointer" title="Clear AI Pins" data-zh="清图" data-en="Clear"></button>
+        </div>
+
+        <!-- Visual Vibe Cards Cold-Start Deck -->
+        <div id="ai-vibe-wrap" class="space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10.5px] font-semibold text-amber-300" data-zh="✨ 心动氛围卡片 (不知道搜啥就挑感觉)" data-en="✨ Visual Vibe Cards (Cold-Start Discovery)"></span>
+            <button type="button" id="btn-toggle-vibes" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer" data-zh="收起 ▲" data-en="Hide ▲"></button>
+          </div>
+          <div id="ai-vibe-deck" class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-vibe="scenic railways, vintage trams, iconic rail bridges and metro hubs" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 65%,#0369a1 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🚆 铁道与城市脉动" data-en="🚆 Rail & Transit"></div>
+              <div class="text-[9.5px] text-sky-200/90 mt-0.5 truncate" data-zh="电车 · 高铁站 · 铁道桥" data-en="Trams · HSR hubs · Bridges"></div>
+            </button>
+            <button type="button" data-vibe="authentic local food markets, street food alleys, night markets and century-old eateries" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#2e1065 0%,#9f1239 65%,#ea580c 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🍜 老城烟火与市集" data-en="🍜 Local Markets"></div>
+              <div class="text-[9.5px] text-amber-100/90 mt-0.5 truncate" data-zh="早市夜市 · 巷弄地道美味" data-en="Food alleys · Night markets"></div>
+            </button>
+            <button type="button" data-vibe="ancient temples, heritage old towns, quiet shrines, museums and living history" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#1c1917 0%,#78350f 65%,#b45309 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🏛️ 历史古迹与人文" data-en="🏛️ History & Culture"></div>
+              <div class="text-[9.5px] text-amber-200/90 mt-0.5 truncate" data-zh="古城遗迹 · 寺庙 · 博物馆" data-en="Old towns · Temples · Museums"></div>
+            </button>
+            <button type="button" data-vibe="futuristic skylines, mega engineering bridges, iconic contemporary architecture and airports" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#090d16 0%,#312e81 65%,#6d28d9 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🏗️ 未来建筑与奇观" data-en="🏗️ Mega Infra"></div>
+              <div class="text-[9.5px] text-violet-200/90 mt-0.5 truncate" data-zh="摩天大楼 · 大桥 · 现代设计" data-en="Skylines · Bridges · Design"></div>
+            </button>
+            <button type="button" data-vibe="scenic nature trails, waterfront promenades, mountain overlooks and serene parks" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#052e16 0%,#065f46 65%,#0d9488 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🌿 自然秘境与山海" data-en="🌿 Nature & Trails"></div>
+              <div class="text-[9.5px] text-emerald-200/90 mt-0.5 truncate" data-zh="湖泊海岸 · 观景步道 · 公园" data-en="Coastlines · Parks · Trails"></div>
+            </button>
+            <button type="button" data-vibe="independent bookshops, hidden artisan coffee bars, indie galleries and slow local neighborhoods" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#1e1b4b 0%,#4c1d95 65%,#be185d 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="☕ 艺术街区与慢生活" data-en="☕ Chill & Art"></div>
+              <div class="text-[9.5px] text-pink-200/90 mt-0.5 truncate" data-zh="独立书店 · 巷弄茶咖 · 慢游" data-en="Bookshops · Cafes · Walkable"></div>
+            </button>
+            <button type="button" data-vibe="plane spotting decks, aviation museums, maritime harbors, ferries and double-decker scenic buses" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#082f49 0%,#0369a1 65%,#0891b2 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="✈️ 航空观机与海港" data-en="✈️ Aviation & Sea"></div>
+              <div class="text-[9.5px] text-cyan-200/90 mt-0.5 truncate" data-zh="观机坪 · 轮渡 · 观光巴士" data-en="Plane spotting · Ferries · Bus"></div>
+            </button>
+            <button type="button" data-vibe="free sunset photography viewpoints, riverfront night lights and panoramic rooftops" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#18181b 0%,#701a75 60%,#b45309 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🌃 霓虹夜景与机位" data-en="🌃 Night & Sunset"></div>
+              <div class="text-[9.5px] text-orange-200/90 mt-0.5 truncate" data-zh="日落天际线 · 河岸夜色打卡" data-en="Sunset decks · Night skylines"></div>
+            </button>
+          </div>
+          <div id="ai-persona-bar" class="hidden text-[10px] text-amber-300 bg-amber-950/35 border border-amber-500/30 rounded px-2 py-1 truncate"></div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <input id="ai-disc-niche" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-violet-400"
+            data-ph-zh="附加补充需求（可选），再点右侧发现..." data-ph-en="Optional extra note, then click Discover..." />
+          <button id="btn-ai-discover" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] cursor-pointer shrink-0" data-zh="✨ AI 发现" data-en="✨ Discover"></button>
+        </div>
+
+        <!-- Stackable Interest Lenses -->
+        <div id="ai-lens-box" class="pt-1.5 border-t border-slate-700/60 space-y-1.5">
+          <span class="text-[10.5px] font-semibold text-emerald-300 block" data-zh="🔭 兴趣透镜 · 无限自由语义检索与叠加" data-en="🔭 Interest Lenses · Stack Any Niche Layer"></span>
+          <div class="flex flex-wrap gap-1 text-[9.5px]">
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-emerald-700 text-emerald-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="🚆 铁道迷" data-en="🚆 Railfans"
+              data-q-zh="铁道迷专属：复古火车/有轨电车、铁路博物馆、知名铁路大桥与火车站观景台"
+              data-q-en="Railfans: heritage trains/trams, railway museums, iconic rail bridges and trainspotting"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-sky-700 text-sky-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="✈️ 观机/工程" data-en="✈️ Aviation/Infra"
+              data-q-zh="航空与基建迷：机场观机坪、跨海大桥、特色双层观光巴士线路与现代枢纽"
+              data-q-en="Aviation & infrastructure: plane spotting decks, mega bridges, scenic double-decker buses"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-rose-700 text-rose-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="📸 免费日落机位" data-en="📸 Sunset Spots"
+              data-q-zh="免费拍照与日落制高点、城市天际线机位、河岸夜景最佳拍摄点"
+              data-q-en="Free panoramic sunset viewpoints, skyline photography angles and night lights"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-amber-700 text-amber-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="🍜 巷弄老店" data-en="🍜 Local Bites"
+              data-q-zh="本地人光顾的巷弄老字号、传统早市夜市与地道街头小吃"
+              data-q-en="Neighborhood hole-in-the-wall eateries, morning markets and authentic street food"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-violet-700 text-violet-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="☕ 隐秘茶咖" data-en="☕ Hidden Cafes"
+              data-q-zh="安静有氛围的百年茶馆、独立手冲咖啡馆、独立书店与社区慢生活小巷"
+              data-q-en="Quiet hidden tea houses, indie coffee roasters, bookshops and slow local alleys"></button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="ai-lens-input" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400"
+              data-ph-zh="输入任意冷门兴趣：双层巴士、废弃铁路公园、老茶馆..." data-ph-en="Type any niche lens: double-decker bus, abandoned rail park..." />
+            <button id="btn-ai-lens-add" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] cursor-pointer shrink-0" data-zh="🔭 叠加透镜" data-en="🔭 + Lens"></button>
+          </div>
+        </div>
+
+        <!-- Stacked Active Layers & 3-Tier Filter -->
+        <div id="ai-tier-bar" class="hidden pt-1.5 border-t border-slate-700/60 space-y-1.5">
+          <div id="ai-active-lenses" class="flex flex-wrap gap-1 text-[10px]"></div>
+          <div id="ai-tier-btns-row" class="grid grid-cols-3 gap-1 text-[10px]">
+            <button data-max-tier="1" class="tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold" data-zh="⭐ 核心必去" data-en="⭐ Must-See"></button>
+            <button data-max-tier="2" class="tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold" data-zh="🔥 热门精选" data-en="🔥 Popular"></button>
+            <button data-max-tier="3" class="tier-btn px-1.5 py-1 rounded border border-amber-400 bg-amber-600 text-white cursor-pointer font-semibold" data-zh="💎 全部+小众" data-en="💎 All + Gems"></button>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400">
+            <span id="ai-disc-count">0 spots</span>
+            <span id="ai-disc-cache-tag" class="text-emerald-400"></span>
+          </div>
+        </div>
+      </div>
+      <div id="ai-disc-list" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-1.5 text-[11px]">
+        <div class="p-3 rounded-lg border border-dashed border-slate-700 text-slate-400 text-center" data-zh="挑几张「心动卡片」点 ✨ AI 发现，或用下方「兴趣透镜」无限叠加铁道/观机/老茶馆等专属图层！" data-en="Pick Visual Vibe Cards + click ✨ Discover, or stack unlimited niche layers using Interest Lenses above!"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Paste-to-Map Notes Importer -->
+    <div id="panel-ai-paste" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div class="p-2.5 space-y-2 border-b border-slate-700/70 text-[11px] bg-slate-900/40 shrink-0">
+        <input id="ai-paste-city" type="text" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400"
+          data-ph-zh="可选城市限定（如：京都 / London，留空则自动识别）" data-ph-en="Optional city hint (e.g. Kyoto / London, or leave blank)" />
+        <textarea id="ai-paste-text" rows="4" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400 resize-none custom-scroll"
+          data-ph-zh="把小红书、Reddit、YouTube简介或游记整段粘贴到这里，AI 会自动提取全部地点并匹配真实经纬度落图..." data-ph-en="Paste Xiaohongshu / Reddit / YouTube descriptions or travel notes here. AI extracts & geocodes all places onto the map..."></textarea>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-ai-extract" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer" data-zh="🔍 AI 提取并标注地图" data-en="🔍 Extract & Plot on Map"></button>
+          <button id="btn-ai-paste-add-all" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer" data-zh="✅ 全部收藏" data-en="✅ Save All"></button>
+        </div>
+        <div id="ai-paste-summary" class="hidden text-[10.5px] text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded px-2 py-1"></div>
+      </div>
+      <div id="ai-paste-list" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-1.5 text-[11px]"></div>
+    </div>
+  </aside>
 
   <!-- Bottom-Center Floating Time Machine & 3D Fly-Along Bar -->
   <div id="bottom-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-none">
@@ -95,250 +269,278 @@
     </div>
   </div>
 
-  <!-- Right Control Sidebar -->
+  <!-- Right Collapsible Travel & 3D GIS Dashboard -->
   <aside id="sidebar" class="glass fixed top-3 right-3 bottom-3 w-80 sm:w-96 z-20 rounded-xl shadow-2xl flex flex-col overflow-hidden">
     <!-- Header -->
-    <div class="px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
+    <div class="px-3 py-2.5 border-b border-slate-700/70 flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
         <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-        <span class="text-sm font-bold truncate" data-zh="全球 3D 铁路 & 实时雷达" data-en="Global 3D Rail & Live Radar"></span>
+        <span class="text-xs sm:text-sm font-bold truncate" data-zh="全球旅行规划 & 3D GIS" data-en="Unified Travel & 3D GIS"></span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <a href="index.html" class="px-2 py-1 text-[11px] rounded bg-slate-800 hover:bg-slate-700 text-slate-200" title="Mode Chooser">🏠</a>
-        <a href="planner.html" class="px-2 py-1 text-[11px] rounded bg-amber-600/85 hover:bg-amber-500 text-white font-semibold" data-zh="🧳 规划" data-en="🧳 Plan"></a>
-        <a href="bay_area_map_pro.html" class="px-2 py-1 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300" title="Classic 2D Version">2D版</a>
-        <button id="btn-lang" class="px-2 py-1 text-xs font-semibold rounded bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">English</button>
-        <button id="btn-collapse" class="px-2 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">»</button>
+        <a href="index.html" class="px-1.5 py-1 text-[11px] rounded bg-slate-800 hover:bg-slate-700 text-slate-200" title="Mode Chooser">🏠</a>
+        <a href="planner.html" class="px-1.5 py-1 text-[10.5px] rounded bg-amber-600/85 hover:bg-amber-500 text-white font-semibold" data-zh="🗓️ 行程" data-en="🗓️ Trip" title="Multi-Day Itinerary Table"></a>
+        <a href="bay_area_map_pro.html" class="px-1.5 py-1 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300" title="Classic 2D Version">2D</a>
+        <button id="btn-toggle-all-sec" type="button" class="px-1.5 py-1 text-[10.5px] rounded bg-slate-800 hover:bg-slate-700 text-sky-300 cursor-pointer" title="Expand / Collapse All Sections">↕</button>
+        <button id="btn-lang" class="px-1.5 py-1 text-[11px] font-semibold rounded bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">English</button>
+        <button id="btn-collapse" class="px-1.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">»</button>
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3 text-xs">
-      <!-- Info Card -->
-      <div id="info-card" class="rounded-lg bg-slate-900/95 border border-sky-500/40 overflow-hidden shadow-lg">
-        <div id="info-photo-wrap" class="hidden relative w-full h-36 bg-slate-950 overflow-hidden border-b border-slate-800">
-          <img id="info-photo" src="" alt="" class="w-full h-full object-cover" />
-          <div id="info-photo-cap" class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/90 to-transparent px-2.5 py-1 text-[10px] text-slate-300"></div>
-        </div>
-        <div class="p-3 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span id="info-tag" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300">3D WebGL Digital Twin</span>
-            <span id="info-hint" class="text-[10px] text-slate-400"></span>
+    <div class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-2 text-xs">
+      <!-- 1. Info Card (Collapsible) -->
+      <details id="sec-info" data-sec="info" open class="dash-sec rounded-lg bg-slate-900/95 border border-sky-500/40 overflow-hidden shadow-lg">
+        <summary class="px-3 py-2 flex items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-800/70">
+          <span class="text-[11px] font-semibold text-sky-300" data-zh="📍 地点 / 线路 / 雷达详情" data-en="📍 Selected Place & Route Info"></span>
+          <span class="chev text-slate-400 text-[10px]">▾</span>
+        </summary>
+        <div id="info-card">
+          <div id="info-photo-wrap" class="hidden relative w-full h-36 bg-slate-950 overflow-hidden border-t border-b border-slate-800">
+            <img id="info-photo" src="" alt="" class="w-full h-full object-cover" />
+            <div id="info-photo-cap" class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/90 to-transparent px-2.5 py-1 text-[10px] text-slate-300"></div>
           </div>
-          <h3 id="info-title" class="text-sm font-bold text-white"></h3>
-          <p id="info-body" class="text-xs leading-relaxed text-slate-300"></p>
-          <div id="info-meta" class="hidden space-y-1 pt-1 text-[11px]"></div>
-          <div id="info-links" class="hidden flex flex-wrap gap-1.5 pt-1.5"></div>
+          <div class="p-3 space-y-1.5 border-t border-slate-800/80">
+            <div class="flex items-center justify-between gap-2">
+              <span id="info-tag" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300">3D WebGL Digital Twin</span>
+              <span id="info-hint" class="text-[10px] text-slate-400"></span>
+            </div>
+            <h3 id="info-title" class="text-sm font-bold text-white"></h3>
+            <p id="info-body" class="text-xs leading-relaxed text-slate-300"></p>
+            <div id="info-meta" class="hidden space-y-1 pt-1 text-[11px]"></div>
+            <div id="info-links" class="hidden flex flex-wrap gap-1.5 pt-1.5"></div>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <!-- 3D View, Time Machine & Fly-Along Controls -->
-      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/80 space-y-2">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-300" data-zh="🎮 3D 视角 · 时光机 · 沿线漫游" data-en="🎮 3D View · Time Machine · Fly-Along"></div>
-        <div class="grid grid-cols-3 gap-1.5">
-          <button id="btn-tilt-3d" class="px-2 py-1.5 rounded bg-sky-600/80 hover:bg-sky-500 text-white font-semibold cursor-pointer" data-zh="🧭 3D 倾斜" data-en="🧭 3D Tilt"></button>
-          <button id="btn-flat-2d" class="px-2 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer" data-zh="📐 2D 正射" data-en="📐 2D Flat"></button>
-          <button id="btn-wayback" class="px-2 py-1.5 rounded bg-amber-600/80 hover:bg-amber-500 text-white font-semibold cursor-pointer" data-zh="🕰️ 时光机" data-en="🕰️ Wayback"></button>
-        </div>
-        <label class="flex items-center justify-between pt-0.5 cursor-pointer">
-          <span class="flex items-center gap-2"><input type="checkbox" id="chk-3d-bldg" checked class="accent-sky-400 w-3.5 h-3.5" /><span data-zh="🏙️ 3D 立体建筑 (全球 · 放大至街区可见)" data-en="🏙️ 3D Buildings (Global · Zoom 13+)"></span></span>
-          <button id="btn-demo-sg3d" class="px-1.5 py-0.5 rounded bg-emerald-600/80 hover:bg-emerald-500 text-[10px] text-white font-semibold cursor-pointer" data-zh="试看新加坡3D" data-en="Demo SG 3D"></button>
-        </label>
-        <label class="flex items-center justify-between pt-0.5 cursor-pointer">
-          <span class="flex items-center gap-2"><input type="checkbox" id="chk-terrain" class="accent-emerald-400 w-3.5 h-3.5" /><span data-zh="⛰️ 3D 山脉地形起伏（看山地时开启更流畅）" data-en="⛰️ 3D Mountain Terrain (Toggle for Mountains)"></span></span>
-          <span class="text-[10px] text-slate-400">DEM</span>
-        </label>
-        <div class="flex items-center gap-1.5 pt-1">
-          <select id="tour-select" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-100">
-            <option value="uae_hsr">🇦🇪 阿布扎比 ↔ 迪拜 350km/h 高铁走廊</option>
-            <option value="dubai_red">🇦🇪 迪拜地铁红线 (DXB → 哈利法塔 → 码头)</option>
-            <option value="jingguang">🇨🇳 京广高铁 (武汉站 → 长沙 → 广州南)</option>
-            <option value="sg_nsl">🇸🇬 新加坡全景 (樟宜 → 滨海湾 → 兀兰)</option>
-            <option value="alps_sbb">🇨🇭 阿尔卑斯圣哥达铁路 (苏黎世 → 米兰 3D)</option>
-            <option value="us_acela">🇺🇸 美国东北走廊 Acela (纽约 → 华盛顿)</option>
-            <option value="ca_caltrain">🇺🇸 加州半岛 Caltrain (旧金山 → 硅谷)</option>
-          </select>
-          <button id="btn-tour-go" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer shrink-0" data-zh="▶ 漫游" data-en="▶ Fly"></button>
-        </div>
-      </div>
-
-      <!-- LIVE RADARS (VIEWPORT-GATED!) -->
-      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-cyan-500/40 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300" data-zh="📡 实时动态雷达（视口按需拉取）" data-en="📡 Live Radars (Viewport-Gated)"></span>
-          <span id="server-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400">...</span>
-        </div>
-
-        <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-sky-400">
-          <span class="flex items-center gap-2 font-medium text-sky-200">
-            <input type="checkbox" id="chk-flights" class="accent-sky-400 w-4 h-4" />
-            <span data-zh="✈️ 全球实时航空雷达 (adsb.lol)" data-en="✈️ Live Aviation Radar (adsb.lol)"></span>
-          </span>
-          <span id="status-flights" class="text-[10px] text-slate-400">OFF</span>
-        </label>
-
-        <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-emerald-400">
-          <span class="flex items-center gap-2 font-medium text-emerald-200">
-            <input type="checkbox" id="chk-ships" class="accent-emerald-400 w-4 h-4" />
-            <span data-zh="🚢 全球实时船舶雷达 (AISStream)" data-en="🚢 Live AIS Ship Radar (AISStream)"></span>
-          </span>
-          <span id="status-ships" class="text-[10px] text-slate-400">OFF</span>
-        </label>
-
-        <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-amber-400">
-          <span class="flex items-center gap-2 font-medium text-amber-200">
-            <input type="checkbox" id="chk-amtrak-live" class="accent-amber-400 w-4 h-4" />
-            <span data-zh="🚆 美国 Amtrak 实时列车 GPS" data-en="🚆 Live US Amtrak Trains (GPS)"></span>
-          </span>
-          <span id="status-amtrak-live" class="text-[10px] text-slate-400">OFF</span>
-        </label>
-
-        <!-- Live Europe Departures Lookup -->
-        <div class="pt-1 flex gap-1">
-          <input id="eu-dep-input" type="text" placeholder="欧洲实时车次 (如 Berlin Hbf / Zürich HB)" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
-          <button id="btn-eu-dep" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer shrink-0" data-zh="查实时" data-en="Live"></button>
-        </div>
-        <div id="eu-dep-box" class="hidden max-h-36 overflow-y-auto custom-scroll bg-slate-950/90 border border-slate-700 rounded p-1.5 space-y-1 text-[10.5px]"></div>
-      </div>
-
-      <!-- REGIONAL TABBED RAIL & MEGAPROJECT LAYERS -->
-      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/80 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300" data-zh="🛤️ 分区域铁路图层（独立开关 · 互不混杂）" data-en="🛤️ Regional Rail Layers (Separated)"></span>
-        </div>
-
-        <!-- Global Pins / Labels / ORM -->
-        <div class="grid grid-cols-2 gap-1 text-[11px]">
-          <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70 cursor-pointer"><input type="checkbox" id="chk-pins" checked class="accent-amber-400" /><span data-zh="地标/车站" data-en="Pins"></span></label>
-          <div class="flex items-center justify-between gap-1 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70">
-            <label class="flex items-center gap-1.5 cursor-pointer min-w-0">
-              <input type="checkbox" id="chk-labels" checked class="accent-sky-400 shrink-0" />
-              <span data-zh="名称标签" data-en="Labels" class="truncate"></span>
-            </label>
-            <select id="sel-label-bg" class="bg-slate-800 border border-slate-600/80 rounded px-1 py-0.5 text-[10px] text-slate-200 cursor-pointer shrink-0 focus:outline-none" title="Label background">
-              <option value="dark" data-zh="深色底" data-en="Dark"></option>
-              <option value="light" data-zh="浅色底" data-en="Light"></option>
-              <option value="amber" data-zh="醒目黄" data-en="Gold"></option>
-              <option value="none" data-zh="无背景" data-en="None"></option>
+      <!-- 2. 3D View, Time Machine & Fly-Along Controls (Minimized by default) -->
+      <details id="sec-3d" data-sec="view3d" class="dash-sec rounded-lg bg-slate-800/60 border border-slate-700/80 overflow-hidden">
+        <summary class="px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300" data-zh="🎮 3D 视角 · 时光机 · 沿线漫游" data-en="🎮 3D View · Time Machine · Fly-Along"></span>
+          <span class="chev text-slate-400 text-[10px]">▾</span>
+        </summary>
+        <div class="px-2.5 pb-2.5 pt-1.5 space-y-2 border-t border-slate-700/60">
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btn-tilt-3d" class="px-2 py-1.5 rounded bg-sky-600/80 hover:bg-sky-500 text-white font-semibold cursor-pointer" data-zh="🧭 3D 倾斜" data-en="🧭 3D Tilt"></button>
+            <button id="btn-flat-2d" class="px-2 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer" data-zh="📐 2D 正射" data-en="📐 2D Flat"></button>
+            <button id="btn-wayback" class="px-2 py-1.5 rounded bg-amber-600/80 hover:bg-amber-500 text-white font-semibold cursor-pointer" data-zh="🕰️ 时光机" data-en="🕰️ Wayback"></button>
+          </div>
+          <label class="flex items-center justify-between pt-0.5 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chk-3d-bldg" checked class="accent-sky-400 w-3.5 h-3.5" /><span data-zh="🏙️ 3D 立体建筑 (全球 · 放大至街区可见)" data-en="🏙️ 3D Buildings (Global · Zoom 13+)"></span></span>
+            <button id="btn-demo-sg3d" class="px-1.5 py-0.5 rounded bg-emerald-600/80 hover:bg-emerald-500 text-[10px] text-white font-semibold cursor-pointer" data-zh="试看新加坡3D" data-en="Demo SG 3D"></button>
+          </label>
+          <label class="flex items-center justify-between pt-0.5 cursor-pointer">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chk-terrain" class="accent-emerald-400 w-3.5 h-3.5" /><span data-zh="⛰️ 3D 山脉地形起伏（看山地时开启更流畅）" data-en="⛰️ 3D Mountain Terrain (Toggle for Mountains)"></span></span>
+            <span class="text-[10px] text-slate-400">DEM</span>
+          </label>
+          <div class="flex items-center gap-1.5 pt-1">
+            <select id="tour-select" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-100">
+              <option value="uae_hsr">🇦🇪 阿布扎比 ↔ 迪拜 350km/h 高铁走廊</option>
+              <option value="dubai_red">🇦🇪 迪拜地铁红线 (DXB → 哈利法塔 → 码头)</option>
+              <option value="jingguang">🇨🇳 京广高铁 (武汉站 → 长沙 → 广州南)</option>
+              <option value="sg_nsl">🇸🇬 新加坡全景 (樟宜 → 滨海湾 → 兀兰)</option>
+              <option value="alps_sbb">🇨🇭 阿尔卑斯圣哥达铁路 (苏黎世 → 米兰 3D)</option>
+              <option value="us_acela">🇺🇸 美国东北走廊 Acela (纽约 → 华盛顿)</option>
+              <option value="ca_caltrain">🇺🇸 加州半岛 Caltrain (旧金山 → 硅谷)</option>
             </select>
+            <button id="btn-tour-go" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer shrink-0" data-zh="▶ 漫游" data-en="▶ Fly"></button>
           </div>
         </div>
+      </details>
 
-        <!-- 5 Regional Tabs -->
-        <div class="grid grid-cols-5 gap-1 text-[10.5px] font-semibold">
-          <button data-tab="cn" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇨🇳 中国</button>
-          <button data-tab="me" class="reg-tab px-1 py-1 rounded bg-sky-600 text-white cursor-pointer">🇦🇪 中东</button>
-          <button data-tab="sg" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇸🇬 东南亚</button>
-          <button data-tab="us" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇺🇸 美洲</button>
-          <button data-tab="eu" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇪🇺 欧洲</button>
-        </div>
+      <!-- 3. LIVE RADARS (Minimized by default, live badge in header) -->
+      <details id="sec-radar" data-sec="radar" class="dash-sec rounded-lg bg-slate-800/60 border border-cyan-500/40 overflow-hidden">
+        <summary class="px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300 truncate" data-zh="📡 实时动态雷达（视口按需拉取）" data-en="📡 Live Radars (Viewport-Gated)"></span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            <span id="server-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400">...</span>
+            <span class="chev text-slate-400 text-[10px]">▾</span>
+          </span>
+        </summary>
+        <div class="px-2.5 pb-2.5 pt-1.5 space-y-1.5 border-t border-slate-700/60">
+          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-sky-400">
+            <span class="flex items-center gap-2 font-medium text-sky-200">
+              <input type="checkbox" id="chk-flights" class="accent-sky-400 w-4 h-4" />
+              <span data-zh="✈️ 全球实时航空雷达 (adsb.lol)" data-en="✈️ Live Aviation Radar (adsb.lol)"></span>
+            </span>
+            <span id="status-flights" class="text-[10px] text-slate-400">OFF</span>
+          </label>
 
-        <!-- TAB 1: CHINA -->
-        <div id="tab-cn" class="tab-pane hidden space-y-1.5">
-          <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-cn-hsr" class="accent-rose-500 w-3.5 h-3.5" /><span data-zh="🚄 高速铁路 (八纵八横 HSR)" data-en="🚄 China HSR (350 km/h)"></span></span>
-            <span id="st-cn-hsr" class="text-[10px] text-rose-300" data-zh="独立图层" data-en="Separate"></span>
+          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-emerald-400">
+            <span class="flex items-center gap-2 font-medium text-emerald-200">
+              <input type="checkbox" id="chk-ships" class="accent-emerald-400 w-4 h-4" />
+              <span data-zh="🚢 全球实时船舶雷达 (AISStream)" data-en="🚢 Live AIS Ship Radar (AISStream)"></span>
+            </span>
+            <span id="status-ships" class="text-[10px] text-slate-400">OFF</span>
           </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-teal-950/40 border border-teal-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-teal-100"><input type="checkbox" id="chk-cn-main" class="accent-teal-400 w-3.5 h-3.5" /><span data-zh="🚆 国铁普速干线 (京广/青藏/成昆等)" data-en="🚆 China Mainline Rail"></span></span>
-            <span id="st-cn-main" class="text-[10px] text-teal-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-sky-950/40 border border-sky-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-sky-100"><input type="checkbox" id="chk-cn-metro" class="accent-sky-400 w-3.5 h-3.5" /><span data-zh="🚇 45+ 城市地铁 (北上广深/武汉/成都...)" data-en="🚇 China City Metros (45+)"></span></span>
-            <span id="st-cn-metro" class="text-[10px] text-sky-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-        </div>
 
-        <!-- TAB 2: MIDDLE EAST -->
-        <div id="tab-me" class="tab-pane space-y-1.5">
-          <label class="flex items-center justify-between p-1.5 rounded bg-amber-950/40 border border-amber-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-amber-100"><input type="checkbox" id="chk-me-rail" checked class="accent-amber-400 w-3.5 h-3.5" /><span data-zh="🚆 国铁/高铁 (Etihad / 哈拉曼高铁 / SAR)" data-en="🚆 UAE Etihad / Haramain HSR / SAR"></span></span>
-            <span id="st-me-rail" class="text-[10px] text-amber-300">...</span>
+          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-amber-400">
+            <span class="flex items-center gap-2 font-medium text-amber-200">
+              <input type="checkbox" id="chk-amtrak-live" class="accent-amber-400 w-4 h-4" />
+              <span data-zh="🚆 美国 Amtrak 实时列车 GPS" data-en="🚆 Live US Amtrak Trains (GPS)"></span>
+            </span>
+            <span id="status-amtrak-live" class="text-[10px] text-slate-400">OFF</span>
           </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-me-metro" checked class="accent-rose-400 w-3.5 h-3.5" /><span data-zh="🚇 城市地铁/单轨 (迪拜/多哈/利雅得)" data-en="🚇 Dubai / Doha / Riyadh Metro"></span></span>
-            <span id="st-me-metro" class="text-[10px] text-rose-300">...</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-purple-950/40 border border-purple-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-purple-100"><input type="checkbox" id="chk-me-mega" checked class="accent-purple-400 w-3.5 h-3.5" /><span data-zh="🏗️ 在建超级工程 (NEOM/DWC/蓝线/高铁)" data-en="🏗️ Vision 2030 & UAE Megaprojects"></span></span>
-            <span class="text-[10px] text-purple-300">12 zones</span>
-          </label>
-        </div>
 
-        <!-- TAB 3: SOUTHEAST ASIA -->
-        <div id="tab-sg" class="tab-pane hidden space-y-1.5">
-          <label class="flex items-center justify-between p-1.5 rounded bg-emerald-950/40 border border-emerald-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-emerald-100"><input type="checkbox" id="chk-sg-mrt" class="accent-emerald-400 w-3.5 h-3.5" /><span data-zh="🚇 新加坡 MRT (6条干线) & LRT" data-en="🚇 Singapore MRT & LRT"></span></span>
-            <span id="st-sg-mrt" class="text-[10px] text-emerald-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-teal-950/40 border border-teal-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-teal-100"><input type="checkbox" id="chk-sg-ktm" class="accent-teal-400 w-3.5 h-3.5" /><span data-zh="🚆 新马跨境铁路 (KTM Shuttle Tebrau)" data-en="🚆 SG–MY KTM Shuttle Tebrau"></span></span>
-            <span id="st-sg-ktm" class="text-[10px] text-teal-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
+          <!-- Live Europe Departures Lookup -->
+          <div class="pt-1 flex gap-1">
+            <input id="eu-dep-input" type="text" placeholder="欧洲实时车次 (如 Berlin Hbf / Zürich HB)" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+            <button id="btn-eu-dep" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium cursor-pointer shrink-0" data-zh="查实时" data-en="Live"></button>
+          </div>
+          <div id="eu-dep-box" class="hidden max-h-36 overflow-y-auto custom-scroll bg-slate-950/90 border border-slate-700 rounded p-1.5 space-y-1 text-[10.5px]"></div>
         </div>
+      </details>
 
-        <!-- TAB 4: AMERICAS (US & CALIFORNIA) -->
-        <div id="tab-us" class="tab-pane hidden space-y-1.5">
-          <label class="flex items-center justify-between p-1.5 rounded bg-blue-950/40 border border-blue-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-blue-100"><input type="checkbox" id="chk-us-amtrak" class="accent-blue-400 w-3.5 h-3.5" /><span data-zh="🚆 全美 Amtrak & Brightline 城际铁路" data-en="🚆 US Amtrak & Brightline"></span></span>
-            <span id="st-us-amtrak" class="text-[10px] text-blue-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-indigo-950/40 border border-indigo-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-indigo-100"><input type="checkbox" id="chk-us-metro" class="accent-indigo-400 w-3.5 h-3.5" /><span data-zh="🚇 全美 30+ 城市地铁 (NYC/DC/CHI/BART/LA)" data-en="🚇 US 30+ City Subways & BART/LA"></span></span>
-            <span id="st-us-metro" class="text-[10px] text-indigo-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-red-950/40 border border-red-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-red-100"><input type="checkbox" id="chk-ca-rail" class="accent-red-400 w-3.5 h-3.5" /><span data-zh="🚆 加州通勤铁路 (Caltrain/Metrolink/Surfliner)" data-en="🚆 CA Commuter (Caltrain/Metrolink)"></span></span>
-            <span id="st-ca-rail" class="text-[10px] text-red-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-        </div>
+      <!-- 4. REGIONAL TABBED RAIL & MEGAPROJECT LAYERS -->
+      <details id="sec-rail" data-sec="rail" open class="dash-sec rounded-lg bg-slate-800/60 border border-slate-700/80 overflow-hidden">
+        <summary class="px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300" data-zh="🛤️ 分区域铁路图层（独立开关 · 互不混杂）" data-en="🛤️ Regional Rail Layers (Separated)"></span>
+          <span class="chev text-slate-400 text-[10px]">▾</span>
+        </summary>
+        <div class="px-2.5 pb-2.5 pt-1.5 space-y-2 border-t border-slate-700/60">
+          <!-- Global Pins / Labels / ORM -->
+          <div class="grid grid-cols-2 gap-1 text-[11px]">
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70 cursor-pointer"><input type="checkbox" id="chk-pins" checked class="accent-amber-400" /><span data-zh="地标/车站" data-en="Pins"></span></label>
+            <div class="flex items-center justify-between gap-1 px-2 py-1 rounded bg-slate-900/80 border border-slate-700/70">
+              <label class="flex items-center gap-1.5 cursor-pointer min-w-0">
+                <input type="checkbox" id="chk-labels" checked class="accent-sky-400 shrink-0" />
+                <span data-zh="名称标签" data-en="Labels" class="truncate"></span>
+              </label>
+              <select id="sel-label-bg" class="bg-slate-800 border border-slate-600/80 rounded px-1 py-0.5 text-[10px] text-slate-200 cursor-pointer shrink-0 focus:outline-none" title="Label background">
+                <option value="dark" data-zh="深色底" data-en="Dark"></option>
+                <option value="light" data-zh="浅色底" data-en="Light"></option>
+                <option value="amber" data-zh="醒目黄" data-en="Gold"></option>
+                <option value="none" data-zh="无背景" data-en="None"></option>
+              </select>
+            </div>
+          </div>
 
-        <!-- TAB 5: EUROPE -->
-        <div id="tab-eu" class="tab-pane hidden space-y-1.5">
-          <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-eu-hsr" class="accent-rose-400 w-3.5 h-3.5" /><span data-zh="🚄 欧洲高铁 (TGV/ICE/AVE/Eurostar/红箭)" data-en="🚄 Europe HSR (TGV/ICE/AVE/Eurostar)"></span></span>
-            <span id="st-eu-hsr" class="text-[10px] text-rose-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-cyan-950/40 border border-cyan-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-cyan-100"><input type="checkbox" id="chk-eu-main" class="accent-cyan-400 w-3.5 h-3.5" /><span data-zh="🚆 欧洲 26 国国铁干线 (DB/SNCF/SBB/UK)" data-en="🚆 Europe 26-Country Mainlines"></span></span>
-            <span id="st-eu-main" class="text-[10px] text-cyan-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-violet-950/40 border border-violet-500/40 cursor-pointer">
-            <span class="flex items-center gap-2 text-violet-100"><input type="checkbox" id="chk-eu-metro" class="accent-violet-400 w-3.5 h-3.5" /><span data-zh="🚇 欧洲城市地铁 (伦敦/巴黎/柏林/马德里)" data-en="🚇 Europe City Metros"></span></span>
-            <span id="st-eu-metro" class="text-[10px] text-violet-300" data-zh="独立图层" data-en="Separate"></span>
-          </label>
-        </div>
+          <!-- 5 Regional Tabs -->
+          <div class="grid grid-cols-5 gap-1 text-[10.5px] font-semibold">
+            <button data-tab="cn" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇨🇳 中国</button>
+            <button data-tab="me" class="reg-tab px-1 py-1 rounded bg-sky-600 text-white cursor-pointer">🇦🇪 中东</button>
+            <button data-tab="sg" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇸🇬 东南亚</button>
+            <button data-tab="us" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇺🇸 美洲</button>
+            <button data-tab="eu" class="reg-tab px-1 py-1 rounded bg-slate-900 text-slate-300 hover:bg-slate-700 cursor-pointer">🇪🇺 欧洲</button>
+          </div>
 
-        <label class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/70 border border-slate-700/70 cursor-pointer text-[11px]">
-          <span class="flex items-center gap-2"><input type="checkbox" id="chk-orm" class="accent-amber-400 w-3.5 h-3.5" /><span data-zh="🌐 OpenRailwayMap 全球铁路底图" data-en="🌐 OpenRailwayMap Global Overlay"></span></span>
-        </label>
-      </div>
+          <!-- TAB 1: CHINA -->
+          <div id="tab-cn" class="tab-pane hidden space-y-1.5">
+            <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-cn-hsr" class="accent-rose-500 w-3.5 h-3.5" /><span data-zh="🚄 高速铁路 (八纵八横 HSR)" data-en="🚄 China HSR (350 km/h)"></span></span>
+              <span id="st-cn-hsr" class="text-[10px] text-rose-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-teal-950/40 border border-teal-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-teal-100"><input type="checkbox" id="chk-cn-main" class="accent-teal-400 w-3.5 h-3.5" /><span data-zh="🚆 国铁普速干线 (京广/青藏/成昆等)" data-en="🚆 China Mainline Rail"></span></span>
+              <span id="st-cn-main" class="text-[10px] text-teal-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-sky-950/40 border border-sky-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-sky-100"><input type="checkbox" id="chk-cn-metro" class="accent-sky-400 w-3.5 h-3.5" /><span data-zh="🚇 45+ 城市地铁 (北上广深/武汉/成都...)" data-en="🚇 China City Metros (45+)"></span></span>
+              <span id="st-cn-metro" class="text-[10px] text-sky-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+          </div>
 
-      <!-- BASEMAPS -->
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400" data-zh="🗺️ 底图切换（Esri 官方免 Key）" data-en="🗺️ Basemaps (Esri Free)"></div>
-        <div class="grid grid-cols-2 gap-1">
-          <button data-base="satHybrid" class="base-btn px-2 py-1 rounded border border-sky-500 bg-sky-500/20 text-left font-medium cursor-pointer" data-zh="🛰️ 卫星 + 标注" data-en="🛰️ Sat Hybrid"></button>
-          <button data-base="satPure"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🌍 纯净卫星图" data-en="🌍 Pure Sat"></button>
-          <button data-base="streets"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🗺️ 街道图" data-en="🗺️ Streets"></button>
-          <button data-base="topo"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="⛰️ 地形等高线" data-en="⛰️ Topo"></button>
-          <button data-base="dark"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🌙 深色底图" data-en="🌙 Dark"></button>
-          <button data-base="light"     class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="☀️ 浅色底图" data-en="☀️ Light"></button>
-        </div>
-      </div>
+          <!-- TAB 2: MIDDLE EAST -->
+          <div id="tab-me" class="tab-pane space-y-1.5">
+            <label class="flex items-center justify-between p-1.5 rounded bg-amber-950/40 border border-amber-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-amber-100"><input type="checkbox" id="chk-me-rail" checked class="accent-amber-400 w-3.5 h-3.5" /><span data-zh="🚆 国铁/高铁 (Etihad / 哈拉曼高铁 / SAR)" data-en="🚆 UAE Etihad / Haramain HSR / SAR"></span></span>
+              <span id="st-me-rail" class="text-[10px] text-amber-300">...</span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-me-metro" checked class="accent-rose-400 w-3.5 h-3.5" /><span data-zh="🚇 城市地铁/单轨 (迪拜/多哈/利雅得)" data-en="🚇 Dubai / Doha / Riyadh Metro"></span></span>
+              <span id="st-me-metro" class="text-[10px] text-rose-300">...</span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-purple-950/40 border border-purple-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-purple-100"><input type="checkbox" id="chk-me-mega" checked class="accent-purple-400 w-3.5 h-3.5" /><span data-zh="🏗️ 在建超级工程 (NEOM/DWC/蓝线/高铁)" data-en="🏗️ Vision 2030 & UAE Megaprojects"></span></span>
+              <span class="text-[10px] text-purple-300">12 zones</span>
+            </label>
+          </div>
 
-      <!-- SMART BOOKING DEEP-LINK GENERATOR -->
-      <div class="p-2.5 rounded-lg bg-slate-800/60 border border-slate-700/80 space-y-1.5">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300" data-zh="🎫 智能空铁查票跳转 (Deep-Link)" data-en="🎫 Smart Flight/Rail Booking Links"></div>
-        <div class="grid grid-cols-2 gap-1">
-          <input id="bk-from" type="text" value="Dubai" placeholder="出发城市/机场" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
-          <input id="bk-to"   type="text" value="Singapore" placeholder="到达城市/机场" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+          <!-- TAB 3: SOUTHEAST ASIA -->
+          <div id="tab-sg" class="tab-pane hidden space-y-1.5">
+            <label class="flex items-center justify-between p-1.5 rounded bg-emerald-950/40 border border-emerald-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-emerald-100"><input type="checkbox" id="chk-sg-mrt" class="accent-emerald-400 w-3.5 h-3.5" /><span data-zh="🚇 新加坡 MRT (6条干线) & LRT" data-en="🚇 Singapore MRT & LRT"></span></span>
+              <span id="st-sg-mrt" class="text-[10px] text-emerald-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-teal-950/40 border border-teal-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-teal-100"><input type="checkbox" id="chk-sg-ktm" class="accent-teal-400 w-3.5 h-3.5" /><span data-zh="🚆 新马跨境铁路 (KTM Shuttle Tebrau)" data-en="🚆 SG–MY KTM Shuttle Tebrau"></span></span>
+              <span id="st-sg-ktm" class="text-[10px] text-teal-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+          </div>
+
+          <!-- TAB 4: AMERICAS (US & CALIFORNIA) -->
+          <div id="tab-us" class="tab-pane hidden space-y-1.5">
+            <label class="flex items-center justify-between p-1.5 rounded bg-blue-950/40 border border-blue-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-blue-100"><input type="checkbox" id="chk-us-amtrak" class="accent-blue-400 w-3.5 h-3.5" /><span data-zh="🚆 全美 Amtrak & Brightline 城际铁路" data-en="🚆 US Amtrak & Brightline"></span></span>
+              <span id="st-us-amtrak" class="text-[10px] text-blue-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-indigo-950/40 border border-indigo-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-indigo-100"><input type="checkbox" id="chk-us-metro" class="accent-indigo-400 w-3.5 h-3.5" /><span data-zh="🚇 全美 30+ 城市地铁 (NYC/DC/CHI/BART/LA)" data-en="🚇 US 30+ City Subways & BART/LA"></span></span>
+              <span id="st-us-metro" class="text-[10px] text-indigo-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-red-950/40 border border-red-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-red-100"><input type="checkbox" id="chk-ca-rail" class="accent-red-400 w-3.5 h-3.5" /><span data-zh="🚆 加州通勤铁路 (Caltrain/Metrolink/Surfliner)" data-en="🚆 CA Commuter (Caltrain/Metrolink)"></span></span>
+              <span id="st-ca-rail" class="text-[10px] text-red-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+          </div>
+
+          <!-- TAB 5: EUROPE -->
+          <div id="tab-eu" class="tab-pane hidden space-y-1.5">
+            <label class="flex items-center justify-between p-1.5 rounded bg-rose-950/40 border border-rose-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-rose-100"><input type="checkbox" id="chk-eu-hsr" class="accent-rose-400 w-3.5 h-3.5" /><span data-zh="🚄 欧洲高铁 (TGV/ICE/AVE/Eurostar/红箭)" data-en="🚄 Europe HSR (TGV/ICE/AVE/Eurostar)"></span></span>
+              <span id="st-eu-hsr" class="text-[10px] text-rose-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-cyan-950/40 border border-cyan-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-cyan-100"><input type="checkbox" id="chk-eu-main" class="accent-cyan-400 w-3.5 h-3.5" /><span data-zh="🚆 欧洲 26 国国铁干线 (DB/SNCF/SBB/UK)" data-en="🚆 Europe 26-Country Mainlines"></span></span>
+              <span id="st-eu-main" class="text-[10px] text-cyan-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+            <label class="flex items-center justify-between p-1.5 rounded bg-violet-950/40 border border-violet-500/40 cursor-pointer">
+              <span class="flex items-center gap-2 text-violet-100"><input type="checkbox" id="chk-eu-metro" class="accent-violet-400 w-3.5 h-3.5" /><span data-zh="🚇 欧洲城市地铁 (伦敦/巴黎/柏林/马德里)" data-en="🚇 Europe City Metros"></span></span>
+              <span id="st-eu-metro" class="text-[10px] text-violet-300" data-zh="独立图层" data-en="Separate"></span>
+            </label>
+          </div>
+
+          <label class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/70 border border-slate-700/70 cursor-pointer text-[11px]">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chk-orm" class="accent-amber-400 w-3.5 h-3.5" /><span data-zh="🌐 OpenRailwayMap 全球铁路底图" data-en="🌐 OpenRailwayMap Global Overlay"></span></span>
+          </label>
         </div>
-        <div class="grid grid-cols-3 gap-1 text-[10.5px]">
-          <button id="btn-bk-trip"      class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer">Trip.com</button>
-          <button id="btn-bk-trainline" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer">Trainline</button>
-          <button id="btn-bk-12306"     class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer">12306</button>
+      </details>
+
+      <!-- 5. BASEMAPS (Minimized by default) -->
+      <details id="sec-basemap" data-sec="basemap" class="dash-sec rounded-lg bg-slate-800/60 border border-slate-700/80 overflow-hidden">
+        <summary class="px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300" data-zh="🗺️ 底图切换（Esri 官方免 Key）" data-en="🗺️ Basemaps (Esri Free)"></span>
+          <span class="chev text-slate-400 text-[10px]">▾</span>
+        </summary>
+        <div class="px-2.5 pb-2.5 pt-1.5 border-t border-slate-700/60">
+          <div class="grid grid-cols-2 gap-1">
+            <button data-base="satHybrid" class="base-btn px-2 py-1 rounded border border-sky-500 bg-sky-500/20 text-left font-medium cursor-pointer" data-zh="🛰️ 卫星 + 标注" data-en="🛰️ Sat Hybrid"></button>
+            <button data-base="satPure"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🌍 纯净卫星图" data-en="🌍 Pure Sat"></button>
+            <button data-base="streets"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🗺️ 街道图" data-en="🗺️ Streets"></button>
+            <button data-base="topo"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="⛰️ 地形等高线" data-en="⛰️ Topo"></button>
+            <button data-base="dark"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="🌙 深色底图" data-en="🌙 Dark"></button>
+            <button data-base="light"     class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-800/70 text-left cursor-pointer" data-zh="☀️ 浅色底图" data-en="☀️ Light"></button>
+          </div>
         </div>
-      </div>
+      </details>
+
+      <!-- 6. SMART BOOKING DEEP-LINK GENERATOR (Minimized by default) -->
+      <details id="sec-booking" data-sec="booking" class="dash-sec rounded-lg bg-slate-800/60 border border-slate-700/80 overflow-hidden">
+        <summary class="px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-slate-800/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300" data-zh="🎫 智能空铁查票跳转 (Deep-Link)" data-en="🎫 Smart Flight/Rail Booking Links"></span>
+          <span class="chev text-slate-400 text-[10px]">▾</span>
+        </summary>
+        <div class="px-2.5 pb-2.5 pt-1.5 space-y-1.5 border-t border-slate-700/60">
+          <div class="grid grid-cols-2 gap-1">
+            <input id="bk-from" type="text" value="Dubai" placeholder="出发城市/机场" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+            <input id="bk-to"   type="text" value="Singapore" placeholder="到达城市/机场" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-1 text-[10.5px]">
+            <button id="btn-bk-trip"      class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer">Trip.com</button>
+            <button id="btn-bk-trainline" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer">Trainline</button>
+            <button id="btn-bk-12306"     class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer">12306</button>
+          </div>
+        </div>
+      </details>
 
     </div>
   </aside>
@@ -500,7 +702,69 @@
       } catch (_) { return null; }
     }
 
-    async function showCard({ tag, title, body, hint = '', meta = [], links = [], wiki = null, wikiLang = 'en', lat = null, lon = null }) {
+    function escHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function formatNetErr(err) {
+      const msg = String(err && err.message ? err.message : err || '');
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        return lang === 'zh'
+          ? '无法连接后端 127.0.0.1:8000，请确认 server.py 正在运行'
+          : 'Cannot reach backend 127.0.0.1:8000 — ensure server.py is running';
+      }
+      return msg || 'Request failed';
+    }
+
+    function savePlaceAndSyncTrip(name, lat, lon, category = 'sight', note = '', fly = false) {
+      const nLat = Number(lat), nLon = Number(lon);
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('global_rail_saved_places') || '[]'); } catch (_) {}
+      if (!saved.some(x => x.name === name)) {
+        saved.push({ name, lat: nLat, lon: nLon, desc: note || '' });
+        localStorage.setItem('global_rail_saved_places', JSON.stringify(saved));
+      }
+      // Also append to active itinerary in shared localStorage so classic planner stays synced
+      let tripObj = null;
+      try { tripObj = JSON.parse(localStorage.getItem('global_rail_trip_v1') || 'null'); } catch (_) {}
+      if (!tripObj || !Array.isArray(tripObj.days) || !tripObj.days.length) {
+        tripObj = { title: 'My AI Travel Plan', currency: 'USD', days: [{ id: Date.now(), title: 'Day 1', color: '#38bdf8', stops: [] }] };
+      }
+      const stops0 = tripObj.days[0].stops || [];
+      if (!stops0.some(s => s.name === name)) {
+        stops0.push({
+          id: 'u' + Date.now() + Math.random().toString(36).slice(2, 5),
+          name,
+          lat: nLat,
+          lon: nLon,
+          category: ['sight', 'station', 'hotel', 'airport', 'food'].includes(category) ? category : 'sight',
+          modeFromPrev: 'hsr',
+          cost: 0,
+          note: note || ''
+        });
+        tripObj.days[0].stops = stops0;
+        localStorage.setItem('global_rail_trip_v1', JSON.stringify(tripObj));
+      }
+      if (fly && !Number.isNaN(nLat) && !Number.isNaN(nLon)) {
+        map.flyTo({ center: [nLon, nLat], zoom: 13.2, pitch: 48, duration: 900 });
+      }
+      showToast(lang === 'zh' ? `⭐ 已收藏并同步行程：${name}` : `⭐ Saved & synced to trip: ${name}`);
+    }
+
+    async function showCard({ tag, title, body, hint = '', meta = [], links = [], wiki = null, wikiLang = 'en', lat = null, lon = null, openSec = true }) {
+      if (openSec) {
+        const secInfo = document.getElementById('sec-info');
+        if (secInfo) secInfo.open = true;
+      }
       document.getElementById('info-tag').textContent = tag;
       document.getElementById('info-title').textContent = title;
       document.getElementById('info-body').textContent = body;
@@ -823,13 +1087,15 @@
       localStorage.setItem('global_rail_label_bg', mode);
       const sel = document.getElementById('sel-label-bg');
       if (sel) sel.value = mode;
-      if (!map.getLayer('landmarks-lbl')) return;
       const cfg = LABEL_BG_STYLES[mode];
-      map.setLayoutProperty('landmarks-lbl', 'icon-image', cfg.icon);
-      map.setPaintProperty('landmarks-lbl', 'icon-opacity', cfg.iconOpacity);
-      map.setPaintProperty('landmarks-lbl', 'text-color', cfg.textColor);
-      map.setPaintProperty('landmarks-lbl', 'text-halo-color', cfg.haloColor);
-      map.setPaintProperty('landmarks-lbl', 'text-halo-width', cfg.haloWidth);
+      ['landmarks-lbl', 'ai-discover-lbl'].forEach(lid => {
+        if (!map.getLayer(lid)) return;
+        map.setLayoutProperty(lid, 'icon-image', cfg.icon);
+        map.setPaintProperty(lid, 'icon-opacity', cfg.iconOpacity);
+        map.setPaintProperty(lid, 'text-color', lid === 'ai-discover-lbl' && mode === 'none' ? '#fde68a' : cfg.textColor);
+        map.setPaintProperty(lid, 'text-halo-color', cfg.haloColor);
+        map.setPaintProperty(lid, 'text-halo-width', cfg.haloWidth);
+      });
     }
 
     async function fetchFlights() {
@@ -1237,7 +1503,48 @@
           }
         });
       }
+
+      // AI Travel Discovery & Stacked Interest Lenses Layer
+      if (!map.getSource('ai-discover-source')) {
+        map.addSource('ai-discover-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      }
+      if (!map.getLayer('ai-discover-circle')) {
+        map.addLayer({
+          id: 'ai-discover-circle', type: 'circle', source: 'ai-discover-source',
+          paint: {
+            'circle-radius': 8.5,
+            'circle-color': ['coalesce', ['get', 'color'], '#f59e0b'],
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1.8,
+            'circle-opacity': 0.95
+          }
+        });
+      }
+      if (!map.getLayer('ai-discover-lbl')) {
+        map.addLayer({
+          id: 'ai-discover-lbl', type: 'symbol', source: 'ai-discover-source',
+          layout: {
+            'icon-image': 'lbl-bg-dark',
+            'icon-text-fit': 'both',
+            'icon-text-fit-padding': [2, 5, 2, 5],
+            'icon-allow-overlap': false,
+            'text-font': ['Noto Sans Regular'],
+            'text-field': ['get', 'name'],
+            'text-size': 10.5,
+            'text-offset': [0, 1.3],
+            'text-anchor': 'top',
+            'text-allow-overlap': false
+          },
+          paint: {
+            'icon-opacity': 1,
+            'text-color': '#f8fafc',
+            'text-halo-color': 'rgba(2, 6, 23, 0.4)',
+            'text-halo-width': 0.6
+          }
+        });
+      }
       applyLabelBgStyle(labelBgMode);
+      if (typeof updateDiscoverMapLayer === 'function') updateDiscoverMapLayer();
 
       // Live Radar Empty Sources immediately (no waiting on remote tiles or icons!)
       ensureRadarSources();
@@ -1248,11 +1555,33 @@
       setLayerVis(['mega-polys-fill', 'mega-polys-line', 'mega-lines'], document.getElementById('chk-me-mega').checked);
       if (map.getLayer('layer-orm')) map.setLayoutProperty('layer-orm', 'visibility', document.getElementById('chk-orm').checked ? 'visible' : 'none');
 
-      // Click handlers for Landmarks, Megaprojects & Live Radars
-      ['landmarks-dots', 'landmarks-lbl', 'mega-polys-fill', 'mega-lines', 'live-flights', 'live-ships', 'live-trains'].forEach(lid => {
+      // Click handlers for Landmarks, AI Spots, Megaprojects & Live Radars
+      ['landmarks-dots', 'landmarks-lbl', 'ai-discover-circle', 'ai-discover-lbl', 'mega-polys-fill', 'mega-lines', 'live-flights', 'live-ships', 'live-trains'].forEach(lid => {
         map.on('mouseenter', lid, () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', lid, () => { map.getCanvas().style.cursor = ''; });
       });
+
+      const onAiSpotClick = (e) => {
+        const p = e.features[0].properties;
+        const coords = e.features[0].geometry.coordinates.slice();
+        const tag = p.lensLabel
+          ? `🔭 ${p.lensLabel}`
+          : (Number(p.tier) === 1 ? '⭐ AI Must-See' : (Number(p.tier) === 2 ? '🔥 AI Popular' : '💎 AI Hidden Gem'));
+        const meta = [];
+        if (p.tip) meta.push({ k: lang === 'zh' ? '💡 贴士' : '💡 Tip', v: p.tip });
+        if (p.category) meta.push({ k: lang === 'zh' ? '🏷️ 类别' : '🏷️ Category', v: p.category });
+        showCard({
+          tag,
+          title: p.name,
+          body: p.why || '',
+          meta,
+          wiki: p.name.split(/[（(]/)[0].trim(),
+          lat: coords[1],
+          lon: coords[0]
+        });
+      };
+      map.on('click', 'ai-discover-circle', onAiSpotClick);
+      map.on('click', 'ai-discover-lbl', onAiSpotClick);
 
       const onLmClick = (e) => {
         const item = LANDMARKS[e.features[0].properties.idx];
@@ -1396,16 +1725,50 @@
     // ==============================
     function applyLang() {
       document.querySelectorAll('[data-zh][data-en]').forEach(el => { el.textContent = el.dataset[lang]; });
+      document.querySelectorAll('[data-ph-zh][data-ph-en]').forEach(el => {
+        el.placeholder = lang === 'zh' ? el.dataset.phZh : el.dataset.phEn;
+      });
       document.getElementById('btn-lang').textContent = lang === 'zh' ? 'English' : '中文';
       localStorage.setItem('global_rail_lang', lang);
       if (map.getLayer('landmarks-lbl')) map.setLayoutProperty('landmarks-lbl', 'text-field', ['get', lang === 'zh' ? 'shortZh' : 'shortEn']);
+      if (typeof renderQuickJumpBar === 'function') renderQuickJumpBar();
+      if (typeof updatePersonaBar === 'function') updatePersonaBar();
+      if (typeof renderDiscoverList === 'function') renderDiscoverList();
+      if (typeof renderPasteList === 'function') renderPasteList();
       showCard({
-        tag: '3D WebGL Digital Twin',
-        title: lang === 'zh' ? '全球 3D 铁路、在建工程 & 实时空海铁雷达' : 'Global 3D Rail, Megaprojects & Live Radars',
-        body: lang === 'zh' ? '右键拖动可自由旋转 3D 视角！打开右侧“实时航空/船舶/Amtrak 雷达”即可看到实时飞机与货船，点击“🕰️ 时光机”查看 2014–2026 历史卫星对比，点击“▶ 漫游”体验 3D 沿线无人机飞行！' : 'Right-click drag to tilt/rotate in 3D! Toggle Live Aviation, AIS Ship, and Amtrak radars, drag the 2014–2026 Wayback Time Machine, or launch a 3D Rail Fly-Along tour!'
+        tag: '3D WebGL + AI Studio',
+        title: lang === 'zh' ? '全球智能旅行规划 & 3D 实时探索' : 'Global AI Travel Planner & 3D GIS',
+        body: lang === 'zh' ? '左侧用「心动卡片 / 兴趣透镜 / 粘贴游记」在地图发掘宝藏地点；右侧支持点击铁路看详情、按需折叠展开 3D 视角/时光机/实时空海铁雷达。' : 'Use the left AI Studio (Visual Vibe Cards, Interest Lenses, Paste-to-Map) to discover places; expand any right-panel section for 3D views, Wayback, rail layers & live radars.',
+        openSec: false
       });
     }
     document.getElementById('btn-lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); });
+
+    // Collapsible Right Dashboard Persistence & Collapse-All Toggle
+    const SEC_STATE_KEY = 'global_rail_sec_state_v1';
+    function loadSecStates() {
+      try { return JSON.parse(localStorage.getItem(SEC_STATE_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    const savedSecStates = loadSecStates();
+    document.querySelectorAll('.dash-sec[data-sec]').forEach(det => {
+      const k = det.dataset.sec;
+      if (typeof savedSecStates[k] === 'boolean') det.open = savedSecStates[k];
+      det.addEventListener('toggle', () => {
+        const st = loadSecStates();
+        st[k] = det.open;
+        try { localStorage.setItem(SEC_STATE_KEY, JSON.stringify(st)); } catch (_) {}
+      });
+    });
+    document.getElementById('btn-toggle-all-sec').addEventListener('click', () => {
+      const secs = Array.from(document.querySelectorAll('.dash-sec[data-sec]'));
+      const anyOpen = secs.some(d => d.open);
+      const st = loadSecStates();
+      secs.forEach(d => {
+        d.open = !anyOpen;
+        st[d.dataset.sec] = !anyOpen;
+      });
+      try { localStorage.setItem(SEC_STATE_KEY, JSON.stringify(st)); } catch (_) {}
+    });
 
     // Basemap switching
     const BASE_VIS = {
@@ -1575,39 +1938,225 @@
     document.getElementById('chk-eu-main').addEventListener('change', async e => { if (e.target.checked) await loadEurope('main'); setLayerVis(['eu-main'], e.target.checked); });
     document.getElementById('chk-eu-metro').addEventListener('change', async e => { if (e.target.checked) await loadEurope('metro'); setLayerVis(['eu-metro'], e.target.checked); });
 
-    // Quick Jumps (auto-switches Regional Tab and loads only that region's core layer!)
-    const CAMERAS = {
-      dubai:    { center: [55.25, 25.16], zoom: 11.2, pitch: 52, tab: 'me' },
-      abudhabi: { center: [54.48, 24.44], zoom: 10.8, pitch: 48, tab: 'me' },
-      doha:     { center: [51.53, 25.31], zoom: 11.8, pitch: 48, tab: 'me' },
-      saudi:    { center: [42.00, 25.00], zoom: 5.5,  pitch: 35, tab: 'me' },
-      sg:       { center: [103.84, 1.33], zoom: 11.5, pitch: 48, tab: 'sg' },
-      china:    { center: [110.0, 33.5],  zoom: 4.5,  pitch: 30, tab: 'cn' },
-      wuhan:    { center: [114.32, 30.58],zoom: 11.0, pitch: 48, tab: 'cn', metro: true },
-      gz:       { center: [113.35, 23.02],zoom: 10.2, pitch: 48, tab: 'cn', metro: true },
-      eu:       { center: [8.5, 48.2],    zoom: 5.0,  pitch: 35, tab: 'eu' },
-      alps:     { center: [8.65, 46.65],  zoom: 9.2,  pitch: 65, tab: 'eu', dem: true },
-      us:       { center: [-96.5, 39.0],  zoom: 4.0,  pitch: 25, tab: 'us' },
-      bay:      { center: [-122.25, 37.65],zoom: 10.2,pitch: 50, tab: 'us', metro: true }
-    };
-    document.querySelectorAll('.focus-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const c = CAMERAS[btn.dataset.focus];
-        if (!c) return;
-        switchRegTab(c.tab);
-        if (c.dem) { document.getElementById('chk-terrain').checked = true; map.setTerrain({ source: 'aws-dem', exaggeration: 1.6 }); }
-        map.flyTo({ center: c.center, zoom: c.zoom, pitch: c.pitch, duration: 1100 });
-        if (c.tab === 'sg') { document.getElementById('chk-sg-mrt').checked = true; await loadSg('mrt'); setLayerVis(['sg-mrt'], true); }
-        if (c.tab === 'cn') {
-          document.getElementById('chk-cn-hsr').checked = true; await loadChina('hsr'); setLayerVis(['cn-hsr'], true);
-          if (c.metro) { document.getElementById('chk-cn-metro').checked = true; await loadChina('metro'); setLayerVis(['cn-metro'], true); }
+    // Editable Quick Jumps (Cities/Countries persisted in localStorage + auto-loads matching rail tab)
+    const JUMP_KEY = 'global_rail_quick_jumps_v1';
+    const DEFAULT_QUICK_JUMPS = [
+      { id: 'dubai',    zh: '🇦🇪 迪拜',       en: '🇦🇪 Dubai',     center: [55.25, 25.16],  zoom: 11.2, pitch: 52, tab: 'me', colorCls: 'text-amber-300 font-semibold' },
+      { id: 'abudhabi', zh: '阿布扎比',       en: 'Abu Dhabi',     center: [54.48, 24.44],  zoom: 10.8, pitch: 48, tab: 'me', colorCls: 'text-amber-200' },
+      { id: 'doha',     zh: '🇶🇦 多哈',       en: '🇶🇦 Doha',      center: [51.53, 25.31],  zoom: 11.8, pitch: 48, tab: 'me', colorCls: 'text-rose-300' },
+      { id: 'saudi',    zh: '🇸🇦 沙特/NEOM', en: '🇸🇦 Saudi',     center: [42.00, 25.00],  zoom: 5.5,  pitch: 35, tab: 'me', colorCls: 'text-emerald-300' },
+      { id: 'sg',       zh: '🇸🇬 新加坡',     en: '🇸🇬 SG',        center: [103.84, 1.33],  zoom: 11.5, pitch: 48, tab: 'sg', colorCls: 'text-rose-300 font-semibold' },
+      { id: 'china',    zh: '🇨🇳 中国',       en: '🇨🇳 China',     center: [110.0, 33.5],   zoom: 4.5,  pitch: 30, tab: 'cn', colorCls: 'text-red-300 font-semibold' },
+      { id: 'wuhan',    zh: '武汉',           en: 'Wuhan',         center: [114.32, 30.58], zoom: 11.0, pitch: 48, tab: 'cn', metro: true, colorCls: 'text-slate-100' },
+      { id: 'gz',       zh: '广深港',         en: 'GZ/HK',         center: [113.35, 23.02], zoom: 10.2, pitch: 48, tab: 'cn', metro: true, colorCls: 'text-slate-100' },
+      { id: 'eu',       zh: '🇪🇺 欧洲',       en: '🇪🇺 Europe',    center: [8.5, 48.2],     zoom: 5.0,  pitch: 35, tab: 'eu', colorCls: 'text-emerald-300 font-semibold' },
+      { id: 'alps',     zh: '🇨🇭 阿尔卑斯3D', en: '🇨🇭 Alps 3D',   center: [8.65, 46.65],   zoom: 9.2,  pitch: 65, tab: 'eu', dem: true, colorCls: 'text-slate-100' },
+      { id: 'us',       zh: '🇺🇸 美国',       en: '🇺🇸 US',        center: [-96.5, 39.0],   zoom: 4.0,  pitch: 25, tab: 'us', colorCls: 'text-blue-300 font-semibold' },
+      { id: 'bay',      zh: '旧金山湾区',     en: 'Bay Area',      center: [-122.25, 37.65],zoom: 10.2, pitch: 50, tab: 'us', metro: true, colorCls: 'text-slate-100' }
+    ];
+
+    function loadQuickJumps() {
+      try {
+        const raw = localStorage.getItem(JUMP_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length) return arr;
         }
-        if (c.tab === 'eu') { document.getElementById('chk-eu-hsr').checked = true; await loadEurope('hsr'); setLayerVis(['eu-hsr'], true); }
-        if (c.tab === 'us') {
-          document.getElementById('chk-us-amtrak').checked = true; await loadUS('amtrak'); setLayerVis(['us-amtrak'], true);
-          if (c.metro) { document.getElementById('chk-us-metro').checked = true; await loadUS('metro'); setLayerVis(['us-metro'], true); }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_QUICK_JUMPS));
+    }
+    let quickJumps = loadQuickJumps();
+    let jumpEditMode = false;
+
+    function saveQuickJumps() {
+      try { localStorage.setItem(JUMP_KEY, JSON.stringify(quickJumps)); } catch (_) {}
+    }
+
+    function inferRegTab(lat, lon) {
+      if (lat >= 12 && lat <= 35 && lon >= 34 && lon <= 60) return 'me';
+      if (lat >= -2 && lat <= 8 && lon >= 98 && lon <= 107) return 'sg';
+      if (lat >= 17 && lat <= 54 && lon >= 73 && lon <= 136) return 'cn';
+      if (lon < -50) return 'us';
+      if (lat >= 34 && lat <= 72 && lon >= -12 && lon <= 40) return 'eu';
+      return null;
+    }
+
+    async function flyToJumpItem(c) {
+      if (!c || !Array.isArray(c.center)) return;
+      if (c.tab) switchRegTab(c.tab);
+      if (c.dem) { document.getElementById('chk-terrain').checked = true; map.setTerrain({ source: 'aws-dem', exaggeration: 1.6 }); }
+      map.flyTo({ center: c.center, zoom: c.zoom || 11.0, pitch: c.pitch ?? 48, duration: 1100 });
+      if (c.tab === 'sg') { document.getElementById('chk-sg-mrt').checked = true; await loadSg('mrt'); setLayerVis(['sg-mrt'], true); }
+      if (c.tab === 'cn') {
+        document.getElementById('chk-cn-hsr').checked = true; await loadChina('hsr'); setLayerVis(['cn-hsr'], true);
+        if (c.metro) { document.getElementById('chk-cn-metro').checked = true; await loadChina('metro'); setLayerVis(['cn-metro'], true); }
+      }
+      if (c.tab === 'eu') { document.getElementById('chk-eu-hsr').checked = true; await loadEurope('hsr'); setLayerVis(['eu-hsr'], true); }
+      if (c.tab === 'us') {
+        document.getElementById('chk-us-amtrak').checked = true; await loadUS('amtrak'); setLayerVis(['us-amtrak'], true);
+        if (c.metro) { document.getElementById('chk-us-metro').checked = true; await loadUS('metro'); setLayerVis(['us-metro'], true); }
+      }
+    }
+
+    function renderQuickJumpBar() {
+      const wrap = document.getElementById('quick-jump-list');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      quickJumps.forEach((item, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'inline-flex items-center rounded bg-slate-800 hover:bg-slate-700 border border-slate-700/70 transition';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `focus-btn px-2 py-0.5 cursor-pointer ${item.colorCls || 'text-emerald-300 font-medium'}`;
+        btn.dataset.jumpId = item.id;
+        btn.textContent = item[lang] || item.zh || item.en || 'Spot';
+        btn.onclick = () => flyToJumpItem(item);
+        chip.appendChild(btn);
+
+        if (jumpEditMode) {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'rm-jump px-1 text-[10px] text-rose-400 hover:text-rose-200 cursor-pointer border-l border-slate-700';
+          rm.title = 'Remove';
+          rm.textContent = '✕';
+          rm.onclick = ev => {
+            ev.stopPropagation();
+            quickJumps.splice(idx, 1);
+            saveQuickJumps();
+            renderQuickJumpBar();
+          };
+          chip.appendChild(rm);
         }
+        wrap.appendChild(chip);
       });
+    }
+
+    document.getElementById('btn-jump-edit').addEventListener('click', () => {
+      jumpEditMode = !jumpEditMode;
+      const b = document.getElementById('btn-jump-edit');
+      b.className = jumpEditMode
+        ? 'px-1.5 py-0.5 rounded bg-amber-600 text-white border border-amber-300 cursor-pointer font-semibold'
+        : 'px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white border border-slate-700 cursor-pointer';
+      document.getElementById('btn-jump-reset').classList.toggle('hidden', !jumpEditMode);
+      renderQuickJumpBar();
+    });
+
+    document.getElementById('btn-jump-reset').addEventListener('click', () => {
+      quickJumps = JSON.parse(JSON.stringify(DEFAULT_QUICK_JUMPS));
+      saveQuickJumps();
+      renderQuickJumpBar();
+      showToast(lang === 'zh' ? '已恢复默认 12 个快速切换城市' : 'Restored 12 default locations');
+    });
+
+    document.getElementById('btn-jump-add').addEventListener('click', () => {
+      const box = document.getElementById('jump-add-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) document.getElementById('jump-add-input').focus();
+    });
+
+    async function geocodeFrontend(q, limit = 1) {
+      try {
+        const ctrl = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(6000) } : {};
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(q)}&limit=${limit}`, ctrl);
+        if (r.ok) {
+          const arr = await r.json();
+          if (Array.isArray(arr) && arr.length) {
+            return arr.map(x => {
+              const addr = x.address || {};
+              const sub = [addr.city || addr.town || addr.state || '', addr.country || ''].filter(Boolean).join(', ')
+                || (x.display_name ? x.display_name.split(',').slice(1, 3).join(',').trim() : '');
+              return {
+                title: x.name || (x.display_name ? x.display_name.split(',')[0].trim() : q),
+                sub,
+                lat: parseFloat(x.lat),
+                lon: parseFloat(x.lon),
+                isCountry: x.addresstype === 'country' || x.type === 'country'
+              };
+            }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+          }
+        }
+      } catch (_) {}
+      const ctrlP = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(3500) } : {};
+      const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limit}`, ctrlP);
+      if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+      const d2 = await r2.json();
+      return (d2.features || []).filter(f => f.geometry?.coordinates).map(f => {
+        const p = f.properties || {};
+        return {
+          title: p.name || q,
+          sub: [p.city, p.country].filter(Boolean).join(', '),
+          lat: f.geometry.coordinates[1],
+          lon: f.geometry.coordinates[0],
+          isCountry: p.osm_value === 'country' || p.type === 'country'
+        };
+      });
+    }
+
+    async function addQuickJumpByQuery() {
+      const inp = document.getElementById('jump-add-input');
+      const q = inp.value.trim();
+      if (!q) { showToast(lang === 'zh' ? '请输入城市或国家名称' : 'Enter a city or country name'); return; }
+      const goBtn = document.getElementById('btn-jump-add-go');
+      goBtn.disabled = true;
+      goBtn.textContent = '...';
+      try {
+        const hit = (await geocodeFrontend(q, 1))[0];
+        if (!hit) {
+          showToast(lang === 'zh' ? `未找到地点: ${q}` : `Place not found: ${q}`);
+          return;
+        }
+        const { lon, lat, isCountry } = hit;
+        const zoom = isCountry ? 5.2 : 11.2;
+        const label = q;
+        const item = {
+          id: 'cj_' + Date.now(),
+          zh: label,
+          en: label,
+          center: [Number(lon.toFixed(4)), Number(lat.toFixed(4))],
+          zoom,
+          pitch: isCountry ? 30 : 48,
+          tab: inferRegTab(lat, lon),
+          colorCls: 'text-emerald-300 font-semibold'
+        };
+        quickJumps.push(item);
+        saveQuickJumps();
+        renderQuickJumpBar();
+        inp.value = '';
+        document.getElementById('jump-add-box').classList.add('hidden');
+        flyToJumpItem(item);
+        showToast(lang === 'zh' ? `✓ 已添加到快速切换：${label}` : `✓ Added quick jump: ${label}`);
+      } catch (e) {
+        showToast(`⚠️ ${formatNetErr(e)}`);
+      } finally {
+        goBtn.disabled = false;
+        goBtn.textContent = lang === 'zh' ? '添加' : 'Add';
+      }
+    }
+
+    document.getElementById('btn-jump-add-go').addEventListener('click', addQuickJumpByQuery);
+    document.getElementById('jump-add-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addQuickJumpByQuery(); }
+    });
+    document.getElementById('btn-jump-save-view').addEventListener('click', () => {
+      const inp = document.getElementById('jump-add-input');
+      const c = map.getCenter();
+      const label = inp.value.trim() || `${c.lat.toFixed(2)},${c.lng.toFixed(2)}`;
+      const item = {
+        id: 'cv_' + Date.now(),
+        zh: `📌 ${label}`,
+        en: `📌 ${label}`,
+        center: [Number(c.lng.toFixed(4)), Number(c.lat.toFixed(4))],
+        zoom: Number(map.getZoom().toFixed(2)),
+        pitch: Math.round(map.getPitch()),
+        tab: inferRegTab(c.lat, c.lng),
+        colorCls: 'text-cyan-300 font-semibold'
+      };
+      quickJumps.push(item);
+      saveQuickJumps();
+      renderQuickJumpBar();
+      inp.value = '';
+      document.getElementById('jump-add-box').classList.add('hidden');
+      showToast(lang === 'zh' ? `📍 已保存当前视角：${label}` : `📍 Saved current view: ${label}`);
     });
 
     // Smart Booking Deep-Links (ready for Trip.com Affiliate ID!)
@@ -1632,8 +2181,7 @@
         .map(i => ({ title: i[lang].name, sub: '★ Curated', lat: i.lat, lon: i.lon, zoom: 13, item: i }));
       let osm = [];
       try {
-        const d = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`)).json();
-        osm = (d.features || []).map(f => ({ title: f.properties.name || q, sub: [f.properties.city, f.properties.country].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], zoom: 13 }));
+        osm = (await geocodeFrontend(q, 6)).map(x => ({ title: x.title, sub: x.sub, lat: x.lat, lon: x.lon, zoom: x.isCountry ? 5.2 : 13 }));
       } catch (_) {}
       sRes.innerHTML = '';
       [...local, ...osm].forEach(r => {
@@ -1658,6 +2206,633 @@
     document.getElementById('btn-collapse').addEventListener('click', () => { document.getElementById('sidebar').classList.add('hidden'); document.getElementById('btn-expand').classList.remove('hidden'); });
     document.getElementById('btn-expand').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('hidden'); document.getElementById('btn-expand').classList.add('hidden'); });
 
+    // ==============================
+    // 11. UNIFIED AI TRAVEL STUDIO (CHATBOX, VIBE CARDS, INTEREST LENSES, PASTE-TO-MAP)
+    // ==============================
+    const CAT_ICONS = { sight: '🏛️', station: '🚆', hotel: '🏨', airport: '✈️', food: '🍽️' };
+    const TIER_COLORS = { 1: '#f59e0b', 2: '#38bdf8', 3: '#a78bfa' };
+    const LENS_COLORS = ['#10b981', '#f43f5e', '#22d3ee', '#fb923c', '#84cc16', '#e879f9'];
+    let aiProvidersInfo = {};
+    let aiChatHistory = [];
+    let aiDiscoverPlaces = [];
+    let aiMaxTier = 3;
+    let baseVisible = true;
+    let aiLenses = [];
+    let aiPastePlaces = [];
+    let vibeDeckOpen = true;
+    const selectedVibes = new Set();
+
+    const aiDrawer = document.getElementById('ai-drawer');
+    document.getElementById('btn-ai-toggle').addEventListener('click', () => aiDrawer.classList.toggle('hidden'));
+    document.getElementById('btn-ai-close').addEventListener('click', () => aiDrawer.classList.add('hidden'));
+
+    function switchAiTab(tabName) {
+      ['chat', 'discover', 'paste'].forEach(t => {
+        document.getElementById(`panel-ai-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tab-ai-${t}`);
+        btn.className = t === tabName
+          ? 'ai-tab-btn px-2 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white cursor-pointer'
+          : 'ai-tab-btn px-2 py-1.5 rounded-lg font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-300 cursor-pointer';
+      });
+    }
+    document.querySelectorAll('.ai-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchAiTab(btn.dataset.tab));
+    });
+
+    function updateAiProviderBadge() {
+      const sel = document.getElementById('ai-provider-select');
+      const info = aiProvidersInfo[sel.value];
+      const badge = document.getElementById('ai-model-badge');
+      const dot = document.getElementById('ai-status-dot');
+      if (info && info.configured) {
+        badge.textContent = info.model;
+        badge.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 border border-emerald-500/40 text-emerald-300 truncate max-w-[125px]';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+      } else {
+        badge.textContent = 'No key';
+        badge.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 border border-rose-500/40 text-rose-300 truncate max-w-[125px]';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400 inline-block';
+      }
+    }
+
+    async function fetchAiStatus(retryCount = 0) {
+      const badge = document.getElementById('ai-model-badge');
+      const dot = document.getElementById('ai-status-dot');
+      try {
+        const r = await fetch(`${API_BASE}/api/ai/status`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        aiProvidersInfo = d.providers || {};
+        const sel = document.getElementById('ai-provider-select');
+        if (d.default_provider && aiProvidersInfo[d.default_provider]?.configured) {
+          sel.value = d.default_provider;
+        }
+        updateAiProviderBadge();
+      } catch (_) {
+        if (badge) {
+          badge.textContent = retryCount < 4 ? 'Reconnecting...' : 'Offline';
+          badge.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 border border-amber-500/40 text-amber-300 truncate max-w-[125px]';
+        }
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+        if (retryCount < 4) setTimeout(() => fetchAiStatus(retryCount + 1), 2500);
+      }
+    }
+    document.getElementById('ai-provider-select').addEventListener('change', updateAiProviderBadge);
+
+    function getSafeFitPadding() {
+      const canvas = map.getCanvas();
+      const w = (canvas && canvas.clientWidth) || window.innerWidth;
+      const h = (canvas && canvas.clientHeight) || window.innerHeight;
+      const aiOpen = !document.getElementById('ai-drawer').classList.contains('hidden');
+      const sbOpen = !document.getElementById('sidebar').classList.contains('hidden');
+      let l = aiOpen ? 425 : 40;
+      let r = sbOpen ? 405 : 40;
+      if (l + r > w - 120) {
+        const maxSide = Math.max(20, Math.floor((w - 120) / 2));
+        l = Math.min(l, maxSide);
+        r = Math.min(r, maxSide);
+      }
+      const v = h < 300 ? 20 : 75;
+      return { top: v, bottom: v, left: l, right: r };
+    }
+
+    function fitVisibleEntriesOnMap() {
+      const entries = getVisibleDiscoverEntries();
+      if (!entries.length) return;
+      const b = new maplibregl.LngLatBounds();
+      let cnt = 0;
+      entries.forEach(e => {
+        if (typeof e.place.lat === 'number' && typeof e.place.lon === 'number') {
+          b.extend([e.place.lon, e.place.lat]);
+          cnt += 1;
+        }
+      });
+      if (!cnt) return;
+      if (cnt === 1) {
+        const only = entries.find(e => typeof e.place.lat === 'number');
+        map.flyTo({ center: [only.place.lon, only.place.lat], zoom: 12.5, duration: 900 });
+        return;
+      }
+      try {
+        map.fitBounds(b, { padding: getSafeFitPadding(), maxZoom: 13, duration: 950 });
+      } catch (_) {}
+    }
+
+    function setVibeDeckOpen(open) {
+      vibeDeckOpen = !!open;
+      document.getElementById('ai-vibe-deck').classList.toggle('hidden', !vibeDeckOpen);
+      const b = document.getElementById('btn-toggle-vibes');
+      if (b) {
+        b.dataset.zh = vibeDeckOpen ? '收起 ▲' : '展开心动卡 ▼';
+        b.dataset.en = vibeDeckOpen ? 'Hide ▲' : 'Vibe Cards ▼';
+        b.textContent = b.dataset[lang];
+      }
+    }
+    document.getElementById('btn-toggle-vibes').addEventListener('click', () => setVibeDeckOpen(!vibeDeckOpen));
+
+    function updatePersonaBar() {
+      const bar = document.getElementById('ai-persona-bar');
+      if (!bar) return;
+      const picked = [];
+      document.querySelectorAll('.vibe-card').forEach(card => {
+        if (selectedVibes.has(card.dataset.vibe)) {
+          const tEl = card.querySelector('[data-zh]');
+          if (tEl) picked.push(tEl.dataset[lang] || tEl.textContent);
+        }
+      });
+      if (!picked.length) {
+        bar.classList.add('hidden');
+        bar.textContent = '';
+      } else {
+        bar.classList.remove('hidden');
+        bar.textContent = (lang === 'zh' ? '✨ 偏好画像：' : '✨ Vibe Profile: ') + picked.join(' · ');
+      }
+    }
+
+    function getVisibleDiscoverEntries() {
+      const entries = [];
+      aiLenses.forEach(lens => {
+        if (!lens.visible) return;
+        lens.places.forEach(p => entries.push({ type: 'lens', lens, place: p, color: lens.color }));
+      });
+      if (baseVisible) {
+        aiDiscoverPlaces
+          .filter(p => (Number(p.tier) || 2) <= aiMaxTier)
+          .forEach(p => entries.push({ type: 'base', place: p, color: TIER_COLORS[Number(p.tier) || 2] || '#38bdf8' }));
+      }
+      return entries;
+    }
+
+    function updateDiscoverMapLayer() {
+      if (!styleReady || !map.getSource('ai-discover-source')) return;
+      const entries = getVisibleDiscoverEntries();
+      const feats = entries
+        .filter(e => typeof e.place.lat === 'number' && typeof e.place.lon === 'number')
+        .map(e => ({
+          type: 'Feature',
+          properties: {
+            name: e.place.name || '',
+            tier: Number(e.place.tier) || 2,
+            color: e.color,
+            lensLabel: e.type === 'lens' ? e.lens.label : '',
+            category: e.place.category || 'sight',
+            why: e.place.why || e.place.note || '',
+            tip: e.place.tip || ''
+          },
+          geometry: { type: 'Point', coordinates: [e.place.lon, e.place.lat] }
+        }));
+      map.getSource('ai-discover-source').setData({ type: 'FeatureCollection', features: feats });
+    }
+
+    function renderActiveLensesBar() {
+      const wrap = document.getElementById('ai-active-lenses');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      if (aiDiscoverPlaces.length) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = baseVisible
+          ? 'px-2 py-0.5 rounded-full border border-amber-400/70 bg-amber-500/20 text-amber-200 font-semibold cursor-pointer flex items-center gap-1'
+          : 'px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800/70 text-slate-400 cursor-pointer flex items-center gap-1 line-through';
+        b.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span><span>${lang === 'zh' ? '综合发现' : 'Discovery'} (${aiDiscoverPlaces.length})</span>`;
+        b.onclick = () => { baseVisible = !baseVisible; renderDiscoverList(); updateDiscoverMapLayer(); };
+        wrap.appendChild(b);
+      }
+      aiLenses.forEach((lens, idx) => {
+        const chip = document.createElement('div');
+        chip.className = lens.visible
+          ? 'px-2 py-0.5 rounded-full border border-slate-500 bg-slate-800 text-white font-semibold cursor-pointer flex items-center gap-1'
+          : 'px-2 py-0.5 rounded-full border border-slate-700 bg-slate-900 text-slate-500 cursor-pointer flex items-center gap-1 line-through';
+        chip.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background:${lens.color}"></span><span>${escHtml(lens.label)} (${lens.places.length})</span><button type="button" class="rm-lens ml-0.5 text-slate-400 hover:text-rose-400 cursor-pointer">✕</button>`;
+        chip.onclick = () => { lens.visible = !lens.visible; renderDiscoverList(); updateDiscoverMapLayer(); };
+        chip.querySelector('.rm-lens').onclick = ev => {
+          ev.stopPropagation();
+          aiLenses.splice(idx, 1);
+          renderDiscoverList();
+          updateDiscoverMapLayer();
+        };
+        wrap.appendChild(chip);
+      });
+    }
+
+    function renderDiscoverList() {
+      const box = document.getElementById('ai-disc-list');
+      const bar = document.getElementById('ai-tier-bar');
+      if (!box || !bar) return;
+      const hasAny = aiDiscoverPlaces.length > 0 || aiLenses.length > 0;
+      if (!hasAny) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      document.getElementById('ai-tier-btns-row').classList.toggle('hidden', !aiDiscoverPlaces.length);
+      renderActiveLensesBar();
+
+      const entries = getVisibleDiscoverEntries();
+      const totalAll = aiDiscoverPlaces.length + aiLenses.reduce((acc, l) => acc + l.places.length, 0);
+      document.getElementById('ai-disc-count').textContent = lang === 'zh'
+        ? `地图显示 ${entries.length} / ${totalAll} 个地点`
+        : `Showing ${entries.length} / ${totalAll} spots on map`;
+
+      box.innerHTML = '';
+      const tierBadge = {
+        1: { cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40', lbl: '⭐ T1' },
+        2: { cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40', lbl: '🔥 T2' },
+        3: { cls: 'bg-violet-500/20 text-violet-300 border-violet-500/40', lbl: '💎 T3' }
+      };
+
+      entries.forEach(entry => {
+        const p = entry.place;
+        const card = document.createElement('div');
+        card.className = 'p-2 rounded-lg bg-slate-900/90 border border-slate-700/80 hover:border-amber-400/50 space-y-1';
+        let badgeHtml = '';
+        if (entry.type === 'lens') {
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded border border-slate-600 bg-slate-800 text-white text-[9.5px] font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${entry.color}"></span>${escHtml(entry.lens.label)}</span>`;
+        } else {
+          const tb = tierBadge[Number(p.tier) || 2] || tierBadge[2];
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${tb.cls}">${tb.lbl}</span>`;
+        }
+        const tagsHtml = (p.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9.5px]">${escHtml(t)}</span>`).join('');
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${badgeHtml}
+                <span class="font-semibold text-white">${CAT_ICONS[p.category] || '📍'} ${escHtml(p.name)}</span>
+              </div>
+              ${tagsHtml ? `<div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0 text-[10px]">
+              <button class="disc-fly px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 cursor-pointer" title="Fly to">⌖</button>
+              <button class="disc-add px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer">+ ${lang === 'zh' ? '收藏' : 'Save'}</button>
+            </div>
+          </div>
+          ${p.why ? `<div class="text-[10.5px] text-slate-300 leading-snug">${escHtml(p.why)}</div>` : ''}
+          ${p.tip ? `<div class="text-[10px] text-emerald-300/90 leading-snug">💡 ${escHtml(p.tip)}</div>` : ''}
+        `;
+        card.querySelector('.disc-fly').onclick = () => {
+          map.flyTo({ center: [p.lon, p.lat], zoom: 13.5, pitch: 50, duration: 850 });
+          showCard({ tag: entry.type === 'lens' ? `🔭 ${entry.lens.label}` : '✨ AI Discovery', title: p.name, body: p.why || '', wiki: p.name.split(/[（(]/)[0].trim(), lat: p.lat, lon: p.lon });
+        };
+        card.querySelector('.disc-add').onclick = () => savePlaceAndSyncTrip(p.name, p.lat, p.lon, p.category || 'sight', p.why || '', true);
+        box.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.vibe-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.vibe;
+        if (selectedVibes.has(v)) {
+          selectedVibes.delete(v);
+          btn.classList.remove('ring-2', 'ring-amber-400', 'border-amber-300', 'shadow-lg');
+          btn.classList.add('border-slate-700/80');
+        } else {
+          selectedVibes.add(v);
+          btn.classList.remove('border-slate-700/80');
+          btn.classList.add('ring-2', 'ring-amber-400', 'border-amber-300', 'shadow-lg');
+        }
+        updatePersonaBar();
+      });
+    });
+
+    document.querySelectorAll('.tier-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aiMaxTier = Number(btn.dataset.maxTier) || 3;
+        document.querySelectorAll('.tier-btn').forEach(b => {
+          const active = Number(b.dataset.maxTier) === aiMaxTier;
+          b.className = active
+            ? 'tier-btn px-1.5 py-1 rounded border border-amber-400 bg-amber-600 text-white cursor-pointer font-semibold'
+            : 'tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold';
+        });
+        renderDiscoverList();
+        updateDiscoverMapLayer();
+      });
+    });
+
+    document.getElementById('btn-ai-discover').addEventListener('click', async () => {
+      const dest = document.getElementById('ai-disc-dest').value.trim();
+      if (!dest) { showToast(lang === 'zh' ? '请先输入目的地城市' : 'Please enter a destination'); return; }
+      const btn = document.getElementById('btn-ai-discover');
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const r = await fetch(`${API_BASE}/api/ai/discover`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            destination: dest,
+            vibes: Array.from(selectedVibes),
+            niche_prompt: document.getElementById('ai-disc-niche').value.trim(),
+            lang,
+            provider: document.getElementById('ai-provider-select').value
+          })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { showToast(`⚠️ ${d.error || 'Discovery failed'}`); return; }
+        aiDiscoverPlaces = d.places || [];
+        baseVisible = true;
+        aiMaxTier = 3;
+        document.querySelectorAll('.tier-btn').forEach(b => {
+          const active = Number(b.dataset.maxTier) === 3;
+          b.className = active
+            ? 'tier-btn px-1.5 py-1 rounded border border-amber-400 bg-amber-600 text-white cursor-pointer font-semibold'
+            : 'tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold';
+        });
+        const srcTag = Array.isArray(d.sources) && d.sources.includes('Wikivoyage') ? '📚 Wikivoyage + OSM' : `🤖 ${d.model || ''}`;
+        document.getElementById('ai-disc-cache-tag').textContent = d.cached ? `⚡ Cache · ${srcTag}` : srcTag;
+        if (aiDiscoverPlaces.length) setVibeDeckOpen(false);
+        renderDiscoverList();
+        updateDiscoverMapLayer();
+        if (aiDiscoverPlaces.length) {
+          fitVisibleEntriesOnMap();
+        } else if (Array.isArray(d.center) && d.center.length === 2) {
+          map.flyTo({ center: d.center, zoom: 11.5, duration: 900 });
+        }
+      } catch (e) {
+        showToast(`⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = lang === 'zh' ? '✨ AI 发现' : '✨ Discover';
+      }
+    });
+
+    async function triggerInterestLens(lensQuery, customLabel = null) {
+      const destInput = document.getElementById('ai-disc-dest');
+      const dest = destInput.value.trim();
+      const q = (lensQuery || '').trim();
+      if (!dest) { destInput.focus(); showToast(lang === 'zh' ? '请先在上方输入目的地城市' : 'Enter a destination city above first'); return; }
+      if (!q) { showToast(lang === 'zh' ? '请输入想叠加的兴趣维度' : 'Enter a niche interest lens'); return; }
+      const btn = document.getElementById('btn-ai-lens-add');
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const existingNames = [
+          ...aiDiscoverPlaces.map(p => p.name),
+          ...aiLenses.flatMap(l => l.places.map(p => p.name))
+        ];
+        const r = await fetch(`${API_BASE}/api/ai/lens`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            destination: dest,
+            lens_query: q,
+            existing_names: existingNames,
+            lang,
+            provider: document.getElementById('ai-provider-select').value
+          })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { showToast(`⚠️ ${d.error || 'Lens failed'}`); return; }
+        const places = d.places || [];
+        if (!places.length) { showToast(lang === 'zh' ? '未匹配到该兴趣的具体地点' : 'No specific places matched that lens'); return; }
+        const label = (customLabel || q).slice(0, 16);
+        const dupIdx = aiLenses.findIndex(l => l.query.toLowerCase() === q.toLowerCase());
+        if (dupIdx >= 0) {
+          aiLenses[dupIdx].places = places;
+          aiLenses[dupIdx].visible = true;
+        } else {
+          aiLenses.unshift({
+            id: 'l' + Date.now(),
+            query: q,
+            label,
+            color: LENS_COLORS[aiLenses.length % LENS_COLORS.length],
+            visible: true,
+            places
+          });
+        }
+        document.getElementById('ai-disc-cache-tag').textContent = d.cached ? `⚡ Lens Cache` : `🔭 ${d.model || 'Lens'} + OSM`;
+        setVibeDeckOpen(false);
+        renderDiscoverList();
+        updateDiscoverMapLayer();
+        fitVisibleEntriesOnMap();
+        showToast(`${lang === 'zh' ? '🔭 已叠加透镜' : '🔭 Stacked lens'} "${label}" (+${places.length})`);
+      } catch (e) {
+        showToast(`⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = lang === 'zh' ? '🔭 叠加透镜' : '🔭 + Lens';
+      }
+    }
+
+    document.getElementById('btn-ai-lens-add').addEventListener('click', () => {
+      triggerInterestLens(document.getElementById('ai-lens-input').value);
+    });
+    document.getElementById('ai-lens-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); triggerInterestLens(e.target.value); }
+    });
+    document.querySelectorAll('.preset-lens-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = lang === 'zh' ? btn.dataset.qZh : btn.dataset.qEn;
+        const lbl = btn.dataset[lang];
+        document.getElementById('ai-lens-input').value = q;
+        if (document.getElementById('ai-disc-dest').value.trim()) {
+          triggerInterestLens(q, lbl);
+        } else {
+          document.getElementById('ai-disc-dest').focus();
+          showToast(lang === 'zh' ? '已填入兴趣透镜，请输入城市后点击叠加！' : 'Lens filled! Enter a city above and click + Lens');
+        }
+      });
+    });
+
+    document.getElementById('btn-ai-disc-clear').addEventListener('click', () => {
+      aiDiscoverPlaces = [];
+      aiLenses = [];
+      baseVisible = true;
+      updateDiscoverMapLayer();
+      document.getElementById('ai-tier-bar').classList.add('hidden');
+      document.getElementById('ai-disc-list').innerHTML = '';
+    });
+
+    // Tab 1: AI Chatbox (Plots results onto unified map + syncs trip JSON)
+    function appendChatBubble(role, text, action = null) {
+      const box = document.getElementById('ai-chat-messages');
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'max-w-[88%] rounded-xl px-2.5 py-2 bg-indigo-600 text-white whitespace-pre-wrap leading-relaxed'
+        : 'max-w-[94%] rounded-xl px-2.5 py-2 bg-slate-800/90 border border-slate-700 text-slate-100 whitespace-pre-wrap leading-relaxed space-y-2';
+      const txtEl = document.createElement('div');
+      txtEl.textContent = text;
+      bubble.appendChild(txtEl);
+
+      if (action && typeof action === 'object' && action.type) {
+        const actBox = document.createElement('div');
+        actBox.className = 'p-2 rounded-lg bg-slate-900/90 border border-amber-500/40 space-y-1.5';
+        const btnLabel = action.label || (lang === 'zh' ? '应用到地图与行程' : 'Apply to Map & Trip');
+        const applyBtn = document.createElement('button');
+        applyBtn.className = 'w-full px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] cursor-pointer transition';
+        applyBtn.textContent = `✅ ${btnLabel}`;
+        applyBtn.onclick = () => {
+          applyAiAction(action);
+          applyBtn.textContent = lang === 'zh' ? '✓ 已标注地图并同步行程' : '✓ Plotted on Map & Saved';
+          applyBtn.className = 'w-full px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold text-[11px] cursor-default';
+          applyBtn.disabled = true;
+        };
+        actBox.appendChild(applyBtn);
+        bubble.appendChild(actBox);
+      }
+      wrap.appendChild(bubble);
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function applyAiAction(action) {
+      if (!action || !action.type) return;
+      if (action.type === 'fly_to' && Array.isArray(action.center) && action.center.length === 2) {
+        map.flyTo({ center: [Number(action.center[0]), Number(action.center[1])], zoom: Number(action.zoom) || 12, duration: 950 });
+        return;
+      }
+      let collected = [];
+      if (action.type === 'replace_trip' && Array.isArray(action.days)) {
+        action.days.forEach((d, di) => (d.stops || []).forEach(s => {
+          if (typeof s.lat === 'number' && typeof s.lon === 'number') collected.push({ ...s, tier: 1, why: `Day ${di + 1}: ${s.note || ''}` });
+        }));
+      } else if (Array.isArray(action.stops)) {
+        collected = action.stops.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number').map(s => ({ ...s, tier: 1, why: s.note || '' }));
+      }
+      if (collected.length) {
+        collected.forEach(s => savePlaceAndSyncTrip(s.name, s.lat, s.lon, s.category || 'sight', s.why || '', false));
+        aiDiscoverPlaces = collected;
+        baseVisible = true;
+        aiMaxTier = 3;
+        renderDiscoverList();
+        updateDiscoverMapLayer();
+        fitVisibleEntriesOnMap();
+      }
+    }
+
+    async function sendAiChat(overrideText = null) {
+      const inp = document.getElementById('ai-chat-input');
+      const msg = (overrideText !== null ? overrideText : inp.value).trim();
+      if (!msg) return;
+      if (overrideText === null) inp.value = '';
+      appendChatBubble('user', msg);
+      const sendBtn = document.getElementById('btn-ai-send');
+      sendBtn.disabled = true;
+      sendBtn.textContent = '...';
+      let currentTrip = { title: 'My Trip', days: [{ title: 'Day 1', stops: [] }] };
+      try {
+        const rawT = JSON.parse(localStorage.getItem('global_rail_trip_v1') || 'null');
+        if (rawT && Array.isArray(rawT.days)) currentTrip = rawT;
+      } catch (_) {}
+      try {
+        const r = await fetch(`${API_BASE}/api/ai/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: msg,
+            history: aiChatHistory.slice(-8),
+            trip: currentTrip,
+            active_day_idx: 0,
+            lang,
+            provider: document.getElementById('ai-provider-select').value
+          })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { appendChatBubble('assistant', `⚠️ ${d.error || 'AI request failed'}`); return; }
+        aiChatHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: d.reply });
+        appendChatBubble('assistant', d.reply, d.action || null);
+      } catch (e) {
+        appendChatBubble('assistant', `⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = lang === 'zh' ? '发送' : 'Send';
+      }
+    }
+
+    document.getElementById('btn-ai-send').addEventListener('click', () => sendAiChat());
+    document.getElementById('ai-chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendAiChat(); } });
+    document.querySelectorAll('.ai-qp').forEach(btn => btn.addEventListener('click', () => sendAiChat(btn.textContent.trim())));
+    appendChatBubble(
+      'assistant',
+      lang === 'zh'
+        ? '你好！我是集成在 3D 地图里的 AI 旅行助手：我可以为你生成路线、直接标注地点到地图，也可以推荐小众铁路或城市机位。'
+        : 'Hi! I am your AI Planner inside the 3D GIS map: ask me to recommend places, plot multi-day stops onto the map, or find scenic transit spots.'
+    );
+
+    // Tab 3: Paste-to-Map Notes Importer
+    function renderPasteList() {
+      const box = document.getElementById('ai-paste-list');
+      if (!box) return;
+      if (!aiPastePlaces.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '';
+      aiPastePlaces.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'p-2 rounded-lg bg-slate-900/90 border border-slate-700/80 space-y-1';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9.5px] font-bold">Day ${p.day_hint || 1}</span>
+                <span class="font-semibold text-white">${CAT_ICONS[p.category] || '📍'} ${escHtml(p.name)}</span>
+              </div>
+              ${p.note ? `<div class="text-[10.5px] text-slate-300 mt-1">${escHtml(p.note)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0 text-[10px]">
+              <button class="ps-fly px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 cursor-pointer">⌖</button>
+              <button class="ps-add px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer">+ ${lang === 'zh' ? '收藏' : 'Save'}</button>
+            </div>
+          </div>
+        `;
+        card.querySelector('.ps-fly').onclick = () => map.flyTo({ center: [p.lon, p.lat], zoom: 13.5, pitch: 50, duration: 850 });
+        card.querySelector('.ps-add').onclick = () => savePlaceAndSyncTrip(p.name, p.lat, p.lon, p.category || 'sight', p.note || '', true);
+        box.appendChild(card);
+      });
+    }
+
+    document.getElementById('btn-ai-extract').addEventListener('click', async () => {
+      const txt = document.getElementById('ai-paste-text').value.trim();
+      if (txt.length < 5) { showToast(lang === 'zh' ? '请先粘贴游记或笔记文本' : 'Paste some travel notes first'); return; }
+      const btn = document.getElementById('btn-ai-extract');
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const r = await fetch(`${API_BASE}/api/ai/extract_places`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: txt,
+            city_hint: document.getElementById('ai-paste-city').value.trim(),
+            lang,
+            provider: document.getElementById('ai-provider-select').value
+          })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { showToast(`⚠️ ${d.error || 'Extraction failed'}`); return; }
+        aiPastePlaces = d.places || [];
+        const sumEl = document.getElementById('ai-paste-summary');
+        sumEl.textContent = `${d.city_detected ? `[${d.city_detected}] ` : ''}${d.summary || ''} (${aiPastePlaces.length})`;
+        sumEl.classList.remove('hidden');
+        document.getElementById('btn-ai-paste-add-all').classList.toggle('hidden', !aiPastePlaces.length);
+        renderPasteList();
+
+        aiDiscoverPlaces = aiPastePlaces.map(p => ({ ...p, why: p.note || '' }));
+        baseVisible = true;
+        aiMaxTier = 3;
+        renderDiscoverList();
+        updateDiscoverMapLayer();
+        fitVisibleEntriesOnMap();
+      } catch (e) {
+        showToast(`⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = lang === 'zh' ? '🔍 AI 提取并标注地图' : '🔍 Extract & Plot on Map';
+      }
+    });
+
+    document.getElementById('btn-ai-paste-add-all').addEventListener('click', () => {
+      if (!aiPastePlaces.length) return;
+      aiPastePlaces.forEach(p => savePlaceAndSyncTrip(p.name, p.lat, p.lon, p.category || 'sight', p.note || '', false));
+      showToast(lang === 'zh' ? `✅ 已全部收藏并同步行程 (${aiPastePlaces.length})` : `✅ Saved & synced all (${aiPastePlaces.length})`);
+    });
+
+    switchAiTab('discover');
+    fetchAiStatus();
     applyLang();
   </script>
 </body>

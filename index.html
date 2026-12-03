@@ -53,60 +53,63 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- MODE 1: TRAVEL PLANNER -->
-      <a href="planner.html" class="mode-card hover:border-amber-400/70 rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 group cursor-pointer">
+      <!-- MODE 1: UNIFIED AI TRAVEL PLANNER & 3D GIS -->
+      <a href="global_rail_3d.html" class="mode-card hover:border-amber-400/70 rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 group cursor-pointer">
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <span class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🧳</span>
-            <span id="saved-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30"></span>
+            <div class="flex items-center gap-1.5">
+              <span id="saved-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30"></span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">AI + 3D · Unified</span>
+            </div>
           </div>
           <div>
-            <h2 class="text-xl font-bold text-white group-hover:text-amber-300 transition" data-zh="模式一：地图旅行规划器 (Travel Planner)" data-en="Mode 1: Map Travel Planner"></h2>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed" data-zh="专为行程规划设计的干净地图界面：按天 (Day 1 / Day 2 / Day 3) 编排景点、火车站与酒店，自动连线并估算高铁/航班/驾车距离与耗时。" data-en="Clean dedicated map workspace for building multi-day itineraries (Day 1/2/3), connecting stops with rail/flight/drive estimates, budgets, and booking links."></p>
+            <h2 class="text-xl font-bold text-white group-hover:text-amber-300 transition" data-zh="模式一：全球智能旅行规划 & 3D 实时探索" data-en="Mode 1: Unified AI Travel Planner & 3D GIS"></h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed" data-zh="一体化旅行规划与全球实时交通数字孪生：集 AI 心动选点、兴趣透镜与游记落图，以及全球高铁/地铁网络、3D 建筑、时光机与实时空海铁雷达于一屏。" data-en="All-in-one AI Travel Discovery & Global 3D Rail Digital Twin: Visual Vibe Cards, stackable Interest Lenses, paste-to-map notes, global rail/metro layers, 3D buildings, Wayback & live radars."></p>
           </div>
           <ul class="space-y-1.5 text-xs text-slate-400">
-            <li data-zh="✓ 搜索全球任意地点或直接点击地图添加日程站点" data-en="✓ Global search or click-anywhere on map to add stops"></li>
-            <li data-zh="✓ 按需叠加中国/欧洲/美国/中东/新加坡真实铁路网选址" data-en="✓ Optional real rail overlays to align hotels & stations"></li>
-            <li data-zh="✓ 逐段估算里程与耗时 + 一键跳转 Trip.com / Trainline / 12306" data-en="✓ Per-leg distance/time estimates + Trip.com / Trainline / 12306 links"></li>
-            <li data-zh="✓ 自动本地保存、一键导入模板、导出 JSON/文本行程单与动画预览" data-en="✓ Auto-save, starter templates, itinerary export & animated route preview"></li>
+            <li data-zh="✓ AI 旅行工作室：视觉心动卡片 + 无限兴趣透镜叠加 + 粘贴游记提取 + AI 助手" data-en="✓ AI Studio: Visual Vibe Cards + stackable Interest Lenses + Paste-to-Map + AI Chat"></li>
+            <li data-zh="✓ 5 大区域全球铁路网 (中国/中东/东南亚/美洲/欧洲) + 3D 建筑地形 + 历史卫星时光机" data-en="✓ Global 5-Region Rail/Metro Networks + 3D Buildings/Terrain + 2014–2026 Wayback"></li>
+            <li data-zh="✓ 实时航空雷达 (adsb.lol) · 全球船舶 AIS · Amtrak GPS · 欧洲实时车次" data-en="✓ Live Aviation (adsb.lol) · Live AIS Vessels · Amtrak GPS · EU Live Departures"></li>
+            <li data-zh="✓ 可自由增删的城市/国家快速切换栏 + 全模块可折叠精简仪表盘" data-en="✓ Editable city/country quick-jump bar + fully collapsible dashboard sections"></li>
           </ul>
         </div>
         <div class="flex items-center justify-between pt-3 border-t border-slate-700/60">
-          <span class="text-xs font-semibold text-amber-300" data-zh="进入旅行规划模式" data-en="Open Travel Planner"></span>
+          <span class="text-xs font-semibold text-amber-300" data-zh="进入统一旅行规划模式" data-en="Open Unified Travel Planner"></span>
           <span class="w-8 h-8 rounded-full bg-amber-500/20 group-hover:bg-amber-500 text-amber-300 group-hover:text-slate-950 flex items-center justify-center font-bold transition">→</span>
         </div>
       </a>
 
-      <!-- MODE 2: REAL-TIME & RAIL NETWORK EXPLORER -->
-      <a href="global_rail_3d.html" class="mode-card hover:border-sky-400/70 rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 group cursor-pointer">
+      <!-- MODE 2: UNDER DEVELOPMENT PLACEHOLDER -->
+      <div class="mode-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 opacity-75 border-dashed border-slate-600/80 cursor-not-allowed select-none">
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <span class="w-12 h-12 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-2xl">🛰️</span>
-            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">WebGL 3D · Live</span>
+            <span class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center justify-center text-2xl">🚧</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30" data-zh="开发中 · Coming Soon" data-en="Under Development"></span>
           </div>
           <div>
-            <h2 class="text-xl font-bold text-white group-hover:text-sky-300 transition" data-zh="模式二：全球 3D 铁路网 & 实时空海铁雷达" data-en="Mode 2: Global 3D Rail & Live Radar Explorer"></h2>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed" data-zh="深度 GIS 探索模式：逐点真实全球铁轨、3D 立体建筑、历史卫星时光机、实时航班/船舶/Amtrak 雷达与欧洲实时列车看板。" data-en="Full-featured GIS explorer: exact global rail geometry, 3D extruded buildings, 2014–2026 satellite time machine, live aircraft/AIS ship/Amtrak radars."></p>
+            <h2 class="text-xl font-bold text-slate-200" data-zh="模式二：开发中 (Under Development)" data-en="Mode 2: Under Development"></h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed" data-zh="正在规划构建下一代独立模式工作区（原实时探索引擎已完整合并至左侧模式一，功能零缺失且可直接配合 AI 规划使用）。" data-en="Next-generation dedicated workspace currently under active design (all real-time 3D rail & radar features are now merged seamlessly into Mode 1 on the left)."></p>
           </div>
-          <ul class="space-y-1.5 text-xs text-slate-400">
-            <li data-zh="✓ 5 大区域独立 Tab（中国/中东/东南亚/美洲/欧洲）精准切换高铁/普速/地铁" data-en="✓ 5 Regional Tabs (China/Middle East/SEA/Americas/Europe) with separate rail types"></li>
-            <li data-zh="✓ 实时航空雷达 (起降航线+机型) · 实时船舶 AIS (目的港+船型) · Amtrak GPS" data-en="✓ Live Aviation (route & model) · Live AIS Ships (dest & type) · Amtrak GPS"></li>
-            <li data-zh="✓ 全球 3D 立体建筑 + AWS 3D 地形 + Esri 2014–2026 历史卫星时光机" data-en="✓ Global 3D Buildings + AWS DEM Terrain + Esri 2014–2026 Wayback Time Machine"></li>
-            <li data-zh="✓ 在探索模式点击“⭐ 收藏到行程”可直接同步至模式一规划器！" data-en="✓ Click '⭐ Save to Trip' on any place to sync directly into Mode 1 Planner!"></li>
+          <ul class="space-y-1.5 text-xs text-slate-500">
+            <li data-zh="◷ 多人实时协同房间（WebSocket 同步共创行程）" data-en="◷ Live multi-user collaborative trip rooms"></li>
+            <li data-zh="◷ 酒店/航班/铁路价格实时同步与自动化比价" data-en="◷ Automated hotel, rail & flight availability sync"></li>
+            <li data-zh="◷ 离线 PWA 移动模式与智能行李/预算套件" data-en="◷ Offline mobile PWA & smart packing/budget suite"></li>
           </ul>
         </div>
-        <div class="flex items-center justify-between pt-3 border-t border-slate-700/60">
-          <span class="text-xs font-semibold text-sky-300" data-zh="进入实时探索模式" data-en="Open 3D Rail & Radar Explorer"></span>
-          <span class="w-8 h-8 rounded-full bg-sky-500/20 group-hover:bg-sky-500 text-sky-300 group-hover:text-slate-950 flex items-center justify-center font-bold transition">→</span>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          <span class="text-xs font-semibold text-slate-500" data-zh="敬请期待 · Placeholder" data-en="Coming Soon · Placeholder"></span>
+          <span class="w-8 h-8 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center font-bold">…</span>
         </div>
-      </a>
+      </div>
     </div>
   </main>
 
   <!-- Footer -->
   <footer class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80 text-[11px] text-slate-400">
-    <div data-zh="所有数据本地存放于 global-rail-gis 文件夹，未来可直接推送 GitHub 部署" data-en="Self-contained inside global-rail-gis/ — ready for GitHub deployment anytime"></div>
-    <div class="flex items-center gap-3">
+    <div data-zh="所有数据本地存放于 global-rail-gis 文件夹，已同步 GitHub 随时部署" data-en="Self-contained inside global-rail-gis/ — synced to GitHub"></div>
+    <div class="flex items-center gap-4">
+      <a href="planner.html" class="hover:text-amber-300 underline" data-zh="经典多日行程单模式" data-en="Classic Itinerary View"></a>
       <a href="bay_area_map_pro.html" class="hover:text-sky-300 underline" data-zh="2D 零后端经典版 (Leaflet)" data-en="Classic 2D Zero-Backend Edition"></a>
     </div>
   </footer>
