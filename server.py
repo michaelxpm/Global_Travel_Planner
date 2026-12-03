@@ -44,6 +44,7 @@ DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip() or "d
 
 AI_CACHE_DIR = BASE_DIR / "ai_cache"
 DISCOVER_CACHE_PATH = AI_CACHE_DIR / "discover_cache.json"
+LENS_CACHE_PATH = AI_CACHE_DIR / "lens_cache.json"
 GEOCODE_CACHE_PATH = AI_CACHE_DIR / "geocode_cache.json"
 
 def ship_type_label(code):
@@ -355,7 +356,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Global Rail & Live Radar 3D GIS", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 http_client = httpx.AsyncClient(verify=False, timeout=15.0, headers={"User-Agent": "GlobalRail3D/2.1"})
-ai_http_client = httpx.AsyncClient(verify=False, timeout=45.0, headers={"User-Agent": "GlobalRail3D-AI/1.0"})
+ai_http_client = httpx.AsyncClient(verify=False, timeout=45.0, headers={"User-Agent": "GlobalTravelPlanner/1.0 (https://github.com/michaelxpm/Global_Travel_Planner) httpx/0.27"})
 
 @app.get("/api/health")
 async def health():
@@ -652,6 +653,7 @@ def _save_json_dict(path: Path, data: dict):
         pass
 
 DISCOVER_CACHE: dict = _load_json_dict(DISCOVER_CACHE_PATH)
+LENS_CACHE: dict = _load_json_dict(LENS_CACHE_PATH)
 GEOCODE_CACHE: dict = _load_json_dict(GEOCODE_CACHE_PATH)
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -874,6 +876,82 @@ class AiDiscoverRequest(BaseModel):
     lang: str = "zh"
     provider: str | None = None
     force_refresh: bool = False
+
+class AiLensRequest(BaseModel):
+    destination: str
+    lens_query: str
+    existing_names: list[str] = []
+    lang: str = "zh"
+    provider: str | None = None
+    force_refresh: bool = False
+
+async def fetch_wikivoyage_context(destination: str, lang: str = "zh") -> str:
+    """Fetch a concise community travel guide excerpt from Wikivoyage for grounding."""
+    dest = (destination or "").strip()
+    if not dest:
+        return ""
+    ck = f"wv:{lang}:{dest.lower()}"
+    cached = cache_get(ck, 3600.0)
+    if cached is not None:
+        return str(cached)
+
+    hosts = ["zh.wikivoyage.org", "en.wikivoyage.org"] if (lang == "zh" and any(ord(c) > 127 for c in dest)) else ["en.wikivoyage.org"]
+    for host in hosts:
+        try:
+            sr = await ai_http_client.get(
+                f"https://{host}/w/api.php",
+                params={"action": "query", "list": "search", "srsearch": dest, "srlimit": 1, "format": "json"},
+                timeout=5.0,
+            )
+            if sr.status_code != 200:
+                continue
+            hits = ((sr.json() or {}).get("query") or {}).get("search") or []
+            if not hits:
+                continue
+            title = hits[0].get("title")
+            if not title:
+                continue
+            ex = await ai_http_client.get(
+                f"https://{host}/w/api.php",
+                params={"action": "query", "titles": title, "prop": "extracts", "explaintext": 1, "exchars": 1800, "format": "json"},
+                timeout=5.0,
+            )
+            if ex.status_code != 200:
+                continue
+            pages = ((ex.json() or {}).get("query") or {}).get("pages") or {}
+            for page in pages.values():
+                txt = re.sub(r"\s+", " ", (page.get("extract") or "")).strip()
+                if len(txt) >= 80:
+                    excerpt = txt[:1600]
+                    cache_set(ck, excerpt)
+                    return excerpt
+        except Exception:
+            continue
+    cache_set(ck, "")
+    return ""
+
+async def _geocode_and_dedupe_places(raw_places: list, city_hint: str, limit: int = 24) -> list[dict]:
+    items = []
+    for p in raw_places[:limit]:
+        if isinstance(p, dict):
+            it = dict(p)
+            it["_display_name"] = str(p.get("name") or "").strip()
+            if p.get("local_name"):
+                it["name"] = str(p["local_name"]).strip()
+            items.append(it)
+
+    geocoded = await geocode_places_batch(items, city_hint=city_hint)
+    cleaned: list[dict] = []
+    seen: set[str] = set()
+    for p in geocoded:
+        disp = p.pop("_display_name", "") or p.get("name") or ""
+        p["name"] = disp
+        k = re.sub(r"[\W_]+", "", disp.lower())
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        cleaned.append(p)
+    return cleaned
 
 @app.get("/api/ai/status")
 async def ai_status():
@@ -1101,7 +1179,9 @@ STRICT TIER QUOTAS (aim for 18 to 21 distinct real places total):
 - tier: 3 (~6-8 places): Hidden gems & Deep Niche Spots specifically curated for Vibes=[{vibe_text}] and Niche Lens="{niche_text}" (e.g., iconic bridges, historic rail hubs, plane-spotting decks, double-decker scenic bus routes, quiet local tea/coffee alleys, industrial heritage, sunset viewpoints — only if real and relevant!).
 - Provide accurate WGS84 "lat" and "lon" and searchable "local_name" for every place."""
 
-    user_msg = f"Destination: {dest}\nSelected vibes: {vibe_text}\nNiche interest lens: {niche_text}\nGenerate the 3-tier curated place list."
+    wv_ctx = await fetch_wikivoyage_context(dest, lang)
+    wv_block = f"\n\nWikivoyage community guide excerpt (use for real place grounding):\n{wv_ctx}" if wv_ctx else ""
+    user_msg = f"Destination: {dest}\nSelected vibes: {vibe_text}\nNiche interest lens: {niche_text}{wv_block}\nGenerate the 3-tier curated place list."
     try:
         raw, used_p, used_m = await call_llm(
             [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_msg}],
@@ -1116,29 +1196,10 @@ STRICT TIER QUOTAS (aim for 18 to 21 distinct real places total):
     if not parsed or not isinstance(parsed.get("places"), list):
         return JSONResponse({"ok": False, "error": "Could not parse AI discovery response."}, status_code=502)
 
-    items = []
-    for p in parsed["places"][:24]:
-        if isinstance(p, dict):
-            it = dict(p)
-            it["_display_name"] = str(p.get("name") or "").strip()
-            # Use local_name for Photon lookup if provided, preserving display name afterward
-            if p.get("local_name"):
-                it["name"] = str(p["local_name"]).strip()
-            items.append(it)
-
-    geocoded = await geocode_places_batch(items, city_hint=dest)
-    cleaned_places: list[dict] = []
-    seen: set[str] = set()
-    for p in geocoded:
-        disp = p.pop("_display_name", "") or p.get("name") or ""
-        p["name"] = disp
-        k = re.sub(r"[\W_]+", "", disp.lower())
-        if not k or k in seen:
-            continue
-        seen.add(k)
+    cleaned_places = await _geocode_and_dedupe_places(parsed["places"], dest, limit=24)
+    for p in cleaned_places:
         tier = p.get("tier")
         p["tier"] = max(1, min(3, int(tier))) if isinstance(tier, (int, float)) or (isinstance(tier, str) and tier.isdigit()) else 2
-        cleaned_places.append(p)
 
     center = parsed.get("center")
     if not (isinstance(center, list) and len(center) == 2 and _valid_coord(center[1], center[0])):
@@ -1149,11 +1210,13 @@ STRICT TIER QUOTAS (aim for 18 to 21 distinct real places total):
         else:
             center = None
 
+    sources = (["Wikivoyage"] if wv_ctx else []) + ["Photon/OSM", used_m]
     resp = {
         "ok": True,
         "destination": str(parsed.get("destination") or dest),
         "center": center,
         "places": cleaned_places,
+        "sources": sources,
         "cached": False,
         "provider": used_p,
         "model": used_m,
@@ -1161,6 +1224,86 @@ STRICT TIER QUOTAS (aim for 18 to 21 distinct real places total):
     if cleaned_places:
         DISCOVER_CACHE[cache_key] = resp
         _save_json_dict(DISCOVER_CACHE_PATH, DISCOVER_CACHE)
+    return resp
+
+@app.post("/api/ai/lens")
+async def ai_lens(req: AiLensRequest):
+    dest = (req.destination or "").strip()
+    lens = (req.lens_query or "").strip()
+    if len(dest) < 2 or len(lens) < 2:
+        return JSONResponse({"ok": False, "error": "Please enter both a destination and a specific interest lens."}, status_code=400)
+
+    lang = (req.lang or "zh").strip().lower()
+    raw_key = json.dumps({"d": dest.lower(), "q": lens.lower(), "l": lang}, sort_keys=True)
+    cache_key = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:24]
+
+    if not req.force_refresh and cache_key in LENS_CACHE:
+        cached = dict(LENS_CACHE[cache_key])
+        cached["cached"] = True
+        return cached
+
+    lang_instr = "Write names (e.g. 中文名 (English/Local Name)), tags, why, and tip in Simplified Chinese." if lang == "zh" else "Write names, tags, why, and tip in English."
+    skip_note = ""
+    if req.existing_names:
+        sample_skip = ", ".join(str(x).strip() for x in req.existing_names[:20] if str(x).strip())
+        if sample_skip:
+            skip_note = f"\nAvoid repeating already-plotted places unless truly essential to this lens: [{sample_skip}]"
+
+    sys_prompt = f"""You are a specialist urban explorer & niche travel curator for "{dest}".
+The traveler activated a focused **Interest Lens**: "{lens}".
+{lang_instr}
+
+Output ONLY valid JSON:
+{{
+  "destination": "{dest}",
+  "lens_query": "{lens}",
+  "places": [
+    {{
+      "name": "Specific Real Place Name",
+      "local_name": "English or OSM searchable name",
+      "category": "sight|station|hotel|airport|food",
+      "tags": ["Tag1", "Tag2"],
+      "why": "1 concise sentence explaining why this specifically matches the lens",
+      "tip": "Best time, vantage point, bus/train route #, or local detail",
+      "lat": 0.0,
+      "lon": 0.0
+    }}
+  ]
+}}
+
+Rules:
+- Recommend **8 to 12 distinct, real, physically existing** places in/around "{dest}" strictly matching the Interest Lens "{lens}".
+- Do NOT pad with generic top-5 tourist traps unless they uniquely satisfy the niche lens.{skip_note}
+- Provide accurate WGS84 "lat" and "lon" and searchable "local_name" for every place."""
+
+    try:
+        raw, used_p, used_m = await call_llm(
+            [{"role": "system", "content": sys_prompt}, {"role": "user", "content": f"Destination: {dest}\nInterest Lens: {lens}"}],
+            provider=req.provider,
+            max_tokens=3072,
+            temperature=0.45,
+        )
+    except LLMError as e:
+        return JSONResponse({"ok": False, "error": e.message}, status_code=e.status_code)
+
+    parsed = parse_llm_json(raw)
+    if not parsed or not isinstance(parsed.get("places"), list):
+        return JSONResponse({"ok": False, "error": "Could not parse AI lens response."}, status_code=502)
+
+    cleaned_places = await _geocode_and_dedupe_places(parsed["places"], dest, limit=16)
+    resp = {
+        "ok": True,
+        "destination": str(parsed.get("destination") or dest),
+        "lens_query": lens,
+        "places": cleaned_places,
+        "sources": ["Photon/OSM", used_m],
+        "cached": False,
+        "provider": used_p,
+        "model": used_m,
+    }
+    if cleaned_places:
+        LENS_CACHE[cache_key] = resp
+        _save_json_dict(LENS_CACHE_PATH, LENS_CACHE)
     return resp
 
 @app.get("/")

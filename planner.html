@@ -114,32 +114,102 @@
       </div>
     </div>
 
-    <!-- Tab 2: Interest Discovery + Free Lens + 3-Tier Filter -->
+    <!-- Tab 2: Visual Vibe Cards + Stackable Interest Lenses + 3-Tier Filter -->
     <div id="panel-ai-discover" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
-      <div class="p-2.5 space-y-2 border-b border-slate-700/70 text-[11px] bg-slate-900/40 shrink-0">
+      <div class="p-2.5 space-y-2 border-b border-slate-700/70 text-[11px] bg-slate-900/40 shrink-0 max-h-[68%] overflow-y-auto custom-scroll">
         <div class="flex items-center gap-1.5">
           <input id="ai-disc-dest" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
             data-ph-zh="输入目的地城市，如 Tokyo / London / 成都..." data-ph-en="Destination city (e.g. Tokyo, London, Kyoto)..." />
           <button id="btn-ai-disc-clear" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10.5px] cursor-pointer" title="Clear Map Pins" data-zh="清图" data-en="Clear"></button>
         </div>
-        <div id="ai-vibe-chips" class="flex flex-wrap gap-1 text-[10px]">
-          <button type="button" data-vibe="rail & public transit" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="🚆 铁路交通" data-en="🚆 Rail/Transit"></button>
-          <button type="button" data-vibe="history & heritage" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="🏛️ 历史建筑" data-en="🏛️ History"></button>
-          <button type="button" data-vibe="nature & scenery" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="🌿 自然风光" data-en="🌿 Nature"></button>
-          <button type="button" data-vibe="local food & markets" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="🍜 本地美食" data-en="🍜 Local Food"></button>
-          <button type="button" data-vibe="art & architecture" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="🎨 艺术设计" data-en="🎨 Art & Design"></button>
-          <button type="button" data-vibe="skyline & night views" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="🌃 夜景天际线" data-en="🌃 Skylines"></button>
-          <button type="button" data-vibe="slow local lifestyle" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="☕ 慢游生活" data-en="☕ Slow Chill"></button>
-          <button type="button" data-vibe="aviation, bridges & infrastructure" class="vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer" data-zh="✈️ 航空基建" data-en="✈️ Infra/Aviation"></button>
+
+        <!-- Feature 1: Visual Vibe Cards Cold-Start Deck -->
+        <div id="ai-vibe-wrap" class="space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10.5px] font-semibold text-amber-300" data-zh="✨ 心动氛围卡片 (不知道搜啥就挑感觉)" data-en="✨ Visual Vibe Cards (Cold-Start Discovery)"></span>
+            <button type="button" id="btn-toggle-vibes" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer" data-zh="收起 ▲" data-en="Hide ▲"></button>
+          </div>
+          <div id="ai-vibe-deck" class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-vibe="scenic railways, vintage trams, iconic rail bridges and metro hubs" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 65%,#0369a1 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🚆 铁道与城市脉动" data-en="🚆 Rail & Transit"></div>
+              <div class="text-[9.5px] text-sky-200/90 mt-0.5 truncate" data-zh="电车 · 高铁站 · 铁道桥" data-en="Trams · HSR hubs · Bridges"></div>
+            </button>
+            <button type="button" data-vibe="authentic local food markets, street food alleys, night markets and century-old eateries" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#2e1065 0%,#9f1239 65%,#ea580c 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🍜 老城烟火与市集" data-en="🍜 Local Markets"></div>
+              <div class="text-[9.5px] text-amber-100/90 mt-0.5 truncate" data-zh="早市夜市 · 巷弄地道美味" data-en="Food alleys · Night markets"></div>
+            </button>
+            <button type="button" data-vibe="ancient temples, heritage old towns, quiet shrines, museums and living history" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#1c1917 0%,#78350f 65%,#b45309 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🏛️ 历史古迹与人文" data-en="🏛️ History & Culture"></div>
+              <div class="text-[9.5px] text-amber-200/90 mt-0.5 truncate" data-zh="古城遗迹 · 寺庙 · 博物馆" data-en="Old towns · Temples · Museums"></div>
+            </button>
+            <button type="button" data-vibe="futuristic skylines, mega engineering bridges, iconic contemporary architecture and airports" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#090d16 0%,#312e81 65%,#6d28d9 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🏗️ 未来建筑与奇观" data-en="🏗️ Mega Infra"></div>
+              <div class="text-[9.5px] text-violet-200/90 mt-0.5 truncate" data-zh="摩天大楼 · 大桥 · 现代设计" data-en="Skylines · Bridges · Design"></div>
+            </button>
+            <button type="button" data-vibe="scenic nature trails, waterfront promenades, mountain overlooks and serene parks" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#052e16 0%,#065f46 65%,#0d9488 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🌿 自然秘境与山海" data-en="🌿 Nature & Trails"></div>
+              <div class="text-[9.5px] text-emerald-200/90 mt-0.5 truncate" data-zh="湖泊海岸 · 观景步道 · 公园" data-en="Coastlines · Parks · Trails"></div>
+            </button>
+            <button type="button" data-vibe="independent bookshops, hidden artisan coffee bars, indie galleries and slow local neighborhoods" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#1e1b4b 0%,#4c1d95 65%,#be185d 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="☕ 艺术街区与慢生活" data-en="☕ Chill & Art"></div>
+              <div class="text-[9.5px] text-pink-200/90 mt-0.5 truncate" data-zh="独立书店 · 巷弄茶咖 · 慢游" data-en="Bookshops · Cafes · Walkable"></div>
+            </button>
+            <button type="button" data-vibe="plane spotting decks, aviation museums, maritime harbors, ferries and double-decker scenic buses" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#082f49 0%,#0369a1 65%,#0891b2 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="✈️ 航空观机与海港" data-en="✈️ Aviation & Sea"></div>
+              <div class="text-[9.5px] text-cyan-200/90 mt-0.5 truncate" data-zh="观机坪 · 轮渡 · 观光巴士" data-en="Plane spotting · Ferries · Bus"></div>
+            </button>
+            <button type="button" data-vibe="free sunset photography viewpoints, riverfront night lights and panoramic rooftops" class="vibe-card text-left p-2 rounded-lg border border-slate-700/80 transition cursor-pointer relative overflow-hidden" style="background:linear-gradient(135deg,#18181b 0%,#701a75 60%,#b45309 100%)">
+              <div class="text-xs font-bold text-white leading-tight" data-zh="🌃 霓虹夜景与机位" data-en="🌃 Night & Sunset"></div>
+              <div class="text-[9.5px] text-orange-200/90 mt-0.5 truncate" data-zh="日落天际线 · 河岸夜色打卡" data-en="Sunset decks · Night skylines"></div>
+            </button>
+          </div>
+          <div id="ai-persona-bar" class="hidden text-[10px] text-amber-300 bg-amber-950/35 border border-amber-500/30 rounded px-2 py-1 truncate"></div>
         </div>
+
         <div class="flex items-center gap-1.5">
           <input id="ai-disc-niche" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-violet-400"
-            data-ph-zh="任意小众偏好：双层巴士、观机坪、老茶馆、大桥..." data-ph-en="Free niche lens: double-decker bus, plane spotting, bridges..." />
+            data-ph-zh="附加补充需求（可选），再点右侧发现..." data-ph-en="Optional extra note, then click Discover..." />
           <button id="btn-ai-discover" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold text-[11px] cursor-pointer shrink-0" data-zh="✨ AI 发现" data-en="✨ Discover"></button>
         </div>
-        <!-- 3-Tier Recommendation Filter -->
-        <div id="ai-tier-bar" class="hidden pt-1 space-y-1">
-          <div class="grid grid-cols-3 gap-1 text-[10px]">
+
+        <!-- Feature 3: Stackable Interest Lenses + Unlimited Free Semantic Search -->
+        <div id="ai-lens-box" class="pt-1.5 border-t border-slate-700/60 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-semibold text-emerald-300" data-zh="🔭 兴趣透镜 · 无限自由语义检索与叠加" data-en="🔭 Interest Lenses · Stack Any Niche Layer"></span>
+          </div>
+          <div class="flex flex-wrap gap-1 text-[9.5px]">
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-emerald-700 text-emerald-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="🚆 铁道迷" data-en="🚆 Railfans"
+              data-q-zh="铁道迷专属：复古火车/有轨电车、铁路博物馆、知名铁路大桥与火车站观景台"
+              data-q-en="Railfans: heritage trains/trams, railway museums, iconic rail bridges and trainspotting"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-sky-700 text-sky-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="✈️ 观机/工程" data-en="✈️ Aviation/Infra"
+              data-q-zh="航空与基建迷：机场观机坪、跨海大桥、特色双层观光巴士线路与现代枢纽"
+              data-q-en="Aviation & infrastructure: plane spotting decks, mega bridges, scenic double-decker buses"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-rose-700 text-rose-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="📸 免费日落机位" data-en="📸 Sunset Spots"
+              data-q-zh="免费拍照与日落制高点、城市天际线机位、河岸夜景最佳拍摄点"
+              data-q-en="Free panoramic sunset viewpoints, skyline photography angles and night lights"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-amber-700 text-amber-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="🍜 巷弄老店" data-en="🍜 Local Bites"
+              data-q-zh="本地人光顾的巷弄老字号、传统早市夜市与地道街头小吃"
+              data-q-en="Neighborhood hole-in-the-wall eateries, morning markets and authentic street food"></button>
+            <button type="button" class="preset-lens-btn px-2 py-0.5 rounded-full bg-slate-800 hover:bg-violet-700 text-violet-300 hover:text-white border border-slate-700 cursor-pointer"
+              data-zh="☕ 隐秘茶咖" data-en="☕ Hidden Cafes"
+              data-q-zh="安静有氛围的百年茶馆、独立手冲咖啡馆、独立书店与社区慢生活小巷"
+              data-q-en="Quiet hidden tea houses, indie coffee roasters, bookshops and slow local alleys"></button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="ai-lens-input" type="text" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400"
+              data-ph-zh="输入任意冷门兴趣：双层巴士、废弃铁路公园、老茶馆..." data-ph-en="Type any niche lens: double-decker bus, abandoned rail park..." />
+            <button id="btn-ai-lens-add" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] cursor-pointer shrink-0" data-zh="🔭 叠加透镜" data-en="🔭 + Lens"></button>
+          </div>
+        </div>
+
+        <!-- Stacked Active Layers & 3-Tier Recommendation Filter -->
+        <div id="ai-tier-bar" class="hidden pt-1.5 border-t border-slate-700/60 space-y-1.5">
+          <div id="ai-active-lenses" class="flex flex-wrap gap-1 text-[10px]"></div>
+          <div id="ai-tier-btns-row" class="grid grid-cols-3 gap-1 text-[10px]">
             <button data-max-tier="1" class="tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold" data-zh="⭐ 核心必去" data-en="⭐ Must-See"></button>
             <button data-max-tier="2" class="tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold" data-zh="🔥 热门精选" data-en="🔥 Popular"></button>
             <button data-max-tier="3" class="tier-btn px-1.5 py-1 rounded border border-amber-400 bg-amber-600 text-white cursor-pointer font-semibold" data-zh="💎 全部+小众" data-en="💎 All + Gems"></button>
@@ -151,7 +221,7 @@
         </div>
       </div>
       <div id="ai-disc-list" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-1.5 text-[11px]">
-        <div class="p-3 rounded-lg border border-dashed border-slate-700 text-slate-400 text-center" data-zh="输入城市 + 点选氛围卡片或自由描述兴趣，AI 会一次性生成【必去 → 热门 → 小众】3级地点并标注到地图。" data-en="Enter a city + pick vibes or type any niche interest. AI plots 3 tiers (Must-See, Popular, Hidden Gems) on the map."></div>
+        <div class="p-3 rounded-lg border border-dashed border-slate-700 text-slate-400 text-center" data-zh="挑几张「心动卡片」点 ✨ AI 发现，或用下方「兴趣透镜」无限叠加铁道/观机/老茶馆等专属图层！" data-en="Pick Visual Vibe Cards + click ✨ Discover, or stack unlimited niche layers using Interest Lenses above!"></div>
       </div>
     </div>
 
@@ -581,7 +651,7 @@
           id: 'ai-discover-circle', type: 'circle', source: 'ai-discover-source',
           paint: {
             'circle-radius': 8.5,
-            'circle-color': ['match', ['get', 'tier'], 1, '#f59e0b', 2, '#38bdf8', '#a78bfa'],
+            'circle-color': ['coalesce', ['get', 'color'], '#f59e0b'],
             'circle-stroke-color': '#ffffff',
             'circle-stroke-width': 1.8,
             'circle-opacity': 0.95
@@ -640,11 +710,13 @@
         if (pickMode) return;
         const p = e.features[0].properties;
         const coords = e.features[0].geometry.coordinates.slice();
-        const tierTxt = Number(p.tier) === 1 ? '⭐ T1 Must-See' : (Number(p.tier) === 2 ? '🔥 T2 Popular' : '💎 T3 Hidden Gem');
+        const tierTxt = p.lensLabel
+          ? `🔭 ${escHtml(p.lensLabel)}`
+          : (Number(p.tier) === 1 ? '⭐ T1 Must-See' : (Number(p.tier) === 2 ? '🔥 T2 Popular' : '💎 T3 Hidden Gem'));
         const box = document.createElement('div');
         box.style.fontSize = '11.5px';
-        box.style.maxWidth = '230px';
-        box.innerHTML = `<div style="font-size:10px;color:#fbbf24;font-weight:700;">${tierTxt}</div><div style="font-weight:700;margin-top:2px;">${escHtml(p.name)}</div>${p.why ? `<div style="color:#cbd5e1;font-size:10.5px;margin-top:3px;">${escHtml(p.why)}</div>` : ''}<button class="pop-add-disc" style="margin-top:6px;padding:3px 8px;border-radius:6px;background:#d97706;color:#fff;font-weight:600;font-size:10.5px;cursor:pointer;border:none;">+ ${lang === 'zh' ? '加入当前日程' : 'Add to Day'}</button>`;
+        box.style.maxWidth = '240px';
+        box.innerHTML = `<div style="font-size:10px;color:${escHtml(p.color || '#fbbf24')};font-weight:700;">${tierTxt}</div><div style="font-weight:700;margin-top:2px;">${escHtml(p.name)}</div>${p.why ? `<div style="color:#cbd5e1;font-size:10.5px;margin-top:3px;">${escHtml(p.why)}</div>` : ''}${p.tip ? `<div style="color:#a7f3d0;font-size:10px;margin-top:3px;">💡 ${escHtml(p.tip)}</div>` : ''}<button class="pop-add-disc" style="margin-top:6px;padding:3px 8px;border-radius:6px;background:#d97706;color:#fff;font-weight:600;font-size:10.5px;cursor:pointer;border:none;">+ ${lang === 'zh' ? '加入当前日程' : 'Add to Day'}</button>`;
         box.querySelector('.pop-add-disc').onclick = () => addStopToActiveDay(p.name, coords[1], coords[0], p.category || 'sight', p.why || '');
         new maplibregl.Popup().setLngLat(coords).setDOMContent(box).addTo(map);
       });
@@ -1212,6 +1284,7 @@
       if (miniLang) miniLang.textContent = toggleTxt;
       localStorage.setItem(LANG_KEY, lang);
       renderAll(false);
+      if (typeof updatePersonaBar === 'function') updatePersonaBar();
       if (typeof renderDiscoverList === 'function') renderDiscoverList();
       if (typeof renderPasteList === 'function') renderPasteList();
     }
@@ -1470,37 +1543,126 @@
         : 'Hi! I am your AI Map Planner. I can read your current trip, build multi-day itineraries directly on the map, add stops, or optimize your day.'
     );
 
-    // Tab 2: Interest Discovery + 3-Tier Filter
+    // Tab 2: Visual Vibe Cards + Stackable Interest Lenses + 3-Tier Filter
+    const TIER_COLORS = { 1: '#f59e0b', 2: '#38bdf8', 3: '#a78bfa' };
+    const LENS_COLORS = ['#10b981', '#f43f5e', '#22d3ee', '#fb923c', '#84cc16', '#e879f9'];
+    let baseVisible = true;
+    let aiLenses = [];
+    let vibeDeckOpen = true;
+
+    function setVibeDeckOpen(open) {
+      vibeDeckOpen = !!open;
+      document.getElementById('ai-vibe-deck').classList.toggle('hidden', !vibeDeckOpen);
+      const b = document.getElementById('btn-toggle-vibes');
+      if (b) {
+        b.dataset.zh = vibeDeckOpen ? '收起 ▲' : '展开心动卡 ▼';
+        b.dataset.en = vibeDeckOpen ? 'Hide ▲' : 'Vibe Cards ▼';
+        b.textContent = b.dataset[lang];
+      }
+    }
+    document.getElementById('btn-toggle-vibes').addEventListener('click', () => setVibeDeckOpen(!vibeDeckOpen));
+
+    function updatePersonaBar() {
+      const bar = document.getElementById('ai-persona-bar');
+      if (!bar) return;
+      const picked = [];
+      document.querySelectorAll('.vibe-card').forEach(card => {
+        if (selectedVibes.has(card.dataset.vibe)) {
+          const tEl = card.querySelector('[data-zh]');
+          if (tEl) picked.push(tEl.dataset[lang] || tEl.textContent);
+        }
+      });
+      if (!picked.length) {
+        bar.classList.add('hidden');
+        bar.textContent = '';
+      } else {
+        bar.classList.remove('hidden');
+        bar.textContent = (lang === 'zh' ? '✨ 偏好画像：' : '✨ Vibe Profile: ') + picked.join(' · ');
+      }
+    }
+
+    function getVisibleDiscoverEntries() {
+      const entries = [];
+      aiLenses.forEach(lens => {
+        if (!lens.visible) return;
+        lens.places.forEach(p => entries.push({ type: 'lens', lens, place: p, color: lens.color }));
+      });
+      if (baseVisible) {
+        aiDiscoverPlaces
+          .filter(p => (Number(p.tier) || 2) <= aiMaxTier)
+          .forEach(p => entries.push({ type: 'base', place: p, color: TIER_COLORS[Number(p.tier) || 2] || '#38bdf8' }));
+      }
+      return entries;
+    }
+
     function updateDiscoverMapLayer() {
       if (!mapReady || !map.getSource('ai-discover-source')) return;
-      const visible = aiDiscoverPlaces.filter(p => (Number(p.tier) || 2) <= aiMaxTier);
-      const feats = visible
-        .filter(p => typeof p.lat === 'number' && typeof p.lon === 'number')
-        .map(p => ({
+      const entries = getVisibleDiscoverEntries();
+      const feats = entries
+        .filter(e => typeof e.place.lat === 'number' && typeof e.place.lon === 'number')
+        .map(e => ({
           type: 'Feature',
           properties: {
-            name: p.name || '',
-            tier: Number(p.tier) || 2,
-            category: p.category || 'sight',
-            why: p.why || p.note || ''
+            name: e.place.name || '',
+            tier: Number(e.place.tier) || 2,
+            color: e.color,
+            lensLabel: e.type === 'lens' ? e.lens.label : '',
+            category: e.place.category || 'sight',
+            why: e.place.why || e.place.note || '',
+            tip: e.place.tip || ''
           },
-          geometry: { type: 'Point', coordinates: [p.lon, p.lat] }
+          geometry: { type: 'Point', coordinates: [e.place.lon, e.place.lat] }
         }));
       map.getSource('ai-discover-source').setData({ type: 'FeatureCollection', features: feats });
+    }
+
+    function renderActiveLensesBar() {
+      const wrap = document.getElementById('ai-active-lenses');
+      wrap.innerHTML = '';
+      if (aiDiscoverPlaces.length) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = baseVisible
+          ? 'px-2 py-0.5 rounded-full border border-amber-400/70 bg-amber-500/20 text-amber-200 font-semibold cursor-pointer flex items-center gap-1'
+          : 'px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800/70 text-slate-400 cursor-pointer flex items-center gap-1 line-through';
+        b.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span><span>${lang === 'zh' ? '综合发现' : 'Discovery'} (${aiDiscoverPlaces.length})</span>`;
+        b.onclick = () => { baseVisible = !baseVisible; renderDiscoverList(); updateDiscoverMapLayer(); };
+        wrap.appendChild(b);
+      }
+      aiLenses.forEach((lens, idx) => {
+        const chip = document.createElement('div');
+        chip.className = lens.visible
+          ? 'px-2 py-0.5 rounded-full border border-slate-500 bg-slate-800 text-white font-semibold cursor-pointer flex items-center gap-1'
+          : 'px-2 py-0.5 rounded-full border border-slate-700 bg-slate-900 text-slate-500 cursor-pointer flex items-center gap-1 line-through';
+        chip.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background:${lens.color}"></span><span>${escHtml(lens.label)} (${lens.places.length})</span><button type="button" class="rm-lens ml-0.5 text-slate-400 hover:text-rose-400 cursor-pointer">✕</button>`;
+        chip.onclick = () => { lens.visible = !lens.visible; renderDiscoverList(); updateDiscoverMapLayer(); };
+        chip.querySelector('.rm-lens').onclick = ev => {
+          ev.stopPropagation();
+          aiLenses.splice(idx, 1);
+          renderDiscoverList();
+          updateDiscoverMapLayer();
+        };
+        wrap.appendChild(chip);
+      });
     }
 
     function renderDiscoverList() {
       const box = document.getElementById('ai-disc-list');
       const bar = document.getElementById('ai-tier-bar');
-      if (!aiDiscoverPlaces.length) {
+      const hasAny = aiDiscoverPlaces.length > 0 || aiLenses.length > 0;
+      if (!hasAny) {
         bar.classList.add('hidden');
         return;
       }
       bar.classList.remove('hidden');
-      const visible = aiDiscoverPlaces.filter(p => (Number(p.tier) || 2) <= aiMaxTier);
+      document.getElementById('ai-tier-btns-row').classList.toggle('hidden', !aiDiscoverPlaces.length);
+      renderActiveLensesBar();
+
+      const entries = getVisibleDiscoverEntries();
+      const totalAll = aiDiscoverPlaces.length + aiLenses.reduce((acc, l) => acc + l.places.length, 0);
       document.getElementById('ai-disc-count').textContent = lang === 'zh'
-        ? `地图显示 ${visible.length} / ${aiDiscoverPlaces.length} 个地点`
-        : `Showing ${visible.length} / ${aiDiscoverPlaces.length} spots on map`;
+        ? `地图显示 ${entries.length} / ${totalAll} 个地点`
+        : `Showing ${entries.length} / ${totalAll} spots on map`;
 
       box.innerHTML = '';
       const tierBadge = {
@@ -1508,16 +1670,24 @@
         2: { cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40', lbl: '🔥 T2' },
         3: { cls: 'bg-violet-500/20 text-violet-300 border-violet-500/40', lbl: '💎 T3' }
       };
-      visible.forEach(p => {
-        const tb = tierBadge[Number(p.tier) || 2] || tierBadge[2];
+
+      entries.forEach(entry => {
+        const p = entry.place;
         const card = document.createElement('div');
         card.className = 'p-2 rounded-lg bg-slate-900/90 border border-slate-700/80 hover:border-amber-400/50 space-y-1';
+        let badgeHtml = '';
+        if (entry.type === 'lens') {
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded border border-slate-600 bg-slate-800 text-white text-[9.5px] font-bold inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${entry.color}"></span>${escHtml(entry.lens.label)}</span>`;
+        } else {
+          const tb = tierBadge[Number(p.tier) || 2] || tierBadge[2];
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${tb.cls}">${tb.lbl}</span>`;
+        }
         const tagsHtml = (p.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9.5px]">${escHtml(t)}</span>`).join('');
         card.innerHTML = `
           <div class="flex items-start justify-between gap-1.5">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${tb.cls}">${tb.lbl}</span>
+                ${badgeHtml}
                 <span class="font-semibold text-white">${CAT_ICONS[p.category] || '📍'} ${escHtml(p.name)}</span>
               </div>
               ${tagsHtml ? `<div class="flex flex-wrap gap-1 mt-1">${tagsHtml}</div>` : ''}
@@ -1528,6 +1698,7 @@
             </div>
           </div>
           ${p.why ? `<div class="text-[10.5px] text-slate-300 leading-snug">${escHtml(p.why)}</div>` : ''}
+          ${p.tip ? `<div class="text-[10px] text-emerald-300/90 leading-snug">💡 ${escHtml(p.tip)}</div>` : ''}
         `;
         card.querySelector('.disc-fly').onclick = () => map.flyTo({ center: [p.lon, p.lat], zoom: 13.5, duration: 850 });
         card.querySelector('.disc-add').onclick = () => addStopToActiveDay(p.name, p.lat, p.lon, p.category || 'sight', p.why || '');
@@ -1535,16 +1706,19 @@
       });
     }
 
-    document.querySelectorAll('.vibe-chip').forEach(btn => {
+    document.querySelectorAll('.vibe-card').forEach(btn => {
       btn.addEventListener('click', () => {
         const v = btn.dataset.vibe;
         if (selectedVibes.has(v)) {
           selectedVibes.delete(v);
-          btn.className = 'vibe-chip px-2 py-0.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer';
+          btn.classList.remove('ring-2', 'ring-amber-400', 'border-amber-300', 'shadow-lg');
+          btn.classList.add('border-slate-700/80');
         } else {
           selectedVibes.add(v);
-          btn.className = 'vibe-chip px-2 py-0.5 rounded-full border border-violet-400 bg-violet-600 text-white cursor-pointer font-semibold';
+          btn.classList.remove('border-slate-700/80');
+          btn.classList.add('ring-2', 'ring-amber-400', 'border-amber-300', 'shadow-lg');
         }
+        updatePersonaBar();
       });
     });
 
@@ -1561,6 +1735,17 @@
         updateDiscoverMapLayer();
       });
     });
+
+    function fitVisibleEntriesOnMap() {
+      const entries = getVisibleDiscoverEntries();
+      if (!entries.length) return;
+      const b = new maplibregl.LngLatBounds();
+      entries.forEach(e => {
+        if (typeof e.place.lat === 'number' && typeof e.place.lon === 'number') b.extend([e.place.lon, e.place.lat]);
+      });
+      const rPad = document.getElementById('sidebar').classList.contains('hidden') ? 60 : 430;
+      map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: rPad }, maxZoom: 13, duration: 950 });
+    }
 
     document.getElementById('btn-ai-discover').addEventListener('click', async () => {
       const dest = document.getElementById('ai-disc-dest').value.trim();
@@ -1583,6 +1768,7 @@
         const d = await r.json();
         if (!r.ok || !d.ok) { showToast(`⚠️ ${d.error || 'Discovery failed'}`); return; }
         aiDiscoverPlaces = d.places || [];
+        baseVisible = true;
         aiMaxTier = 3;
         document.querySelectorAll('.tier-btn').forEach(b => {
           const active = Number(b.dataset.maxTier) === 3;
@@ -1590,14 +1776,13 @@
             ? 'tier-btn px-1.5 py-1 rounded border border-amber-400 bg-amber-600 text-white cursor-pointer font-semibold'
             : 'tier-btn px-1.5 py-1 rounded border border-slate-700 bg-slate-800 text-slate-300 cursor-pointer font-semibold';
         });
-        document.getElementById('ai-disc-cache-tag').textContent = d.cached ? '⚡ Cache (0 tokens)' : `🤖 ${d.model || ''}`;
+        const srcTag = Array.isArray(d.sources) && d.sources.includes('Wikivoyage') ? '📚 Wikivoyage + OSM' : `🤖 ${d.model || ''}`;
+        document.getElementById('ai-disc-cache-tag').textContent = d.cached ? `⚡ Cache · ${srcTag}` : srcTag;
+        if (aiDiscoverPlaces.length) setVibeDeckOpen(false);
         renderDiscoverList();
         updateDiscoverMapLayer();
         if (aiDiscoverPlaces.length) {
-          const b = new maplibregl.LngLatBounds();
-          aiDiscoverPlaces.forEach(p => b.extend([p.lon, p.lat]));
-          const rPad = document.getElementById('sidebar').classList.contains('hidden') ? 60 : 430;
-          map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: rPad }, maxZoom: 13, duration: 950 });
+          fitVisibleEntriesOnMap();
         } else if (Array.isArray(d.center) && d.center.length === 2) {
           map.flyTo({ center: d.center, zoom: 11.5, duration: 900 });
         }
@@ -1609,8 +1794,88 @@
       }
     });
 
+    async function triggerInterestLens(lensQuery, customLabel = null) {
+      const destInput = document.getElementById('ai-disc-dest');
+      const dest = destInput.value.trim();
+      const q = (lensQuery || '').trim();
+      if (!dest) { destInput.focus(); showToast(lang === 'zh' ? '请先在上方输入目的地城市' : 'Enter a destination city above first'); return; }
+      if (!q) { showToast(lang === 'zh' ? '请输入想叠加的兴趣维度' : 'Enter a niche interest lens'); return; }
+      const btn = document.getElementById('btn-ai-lens-add');
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const existingNames = [
+          ...aiDiscoverPlaces.map(p => p.name),
+          ...aiLenses.flatMap(l => l.places.map(p => p.name))
+        ];
+        const r = await fetch('/api/ai/lens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            destination: dest,
+            lens_query: q,
+            existing_names: existingNames,
+            lang,
+            provider: document.getElementById('ai-provider-select').value
+          })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { showToast(`⚠️ ${d.error || 'Lens failed'}`); return; }
+        const places = d.places || [];
+        if (!places.length) { showToast(lang === 'zh' ? '未匹配到该兴趣的具体地点' : 'No specific places matched that lens'); return; }
+        const label = (customLabel || q).slice(0, 16);
+        const dupIdx = aiLenses.findIndex(l => l.query.toLowerCase() === q.toLowerCase());
+        if (dupIdx >= 0) {
+          aiLenses[dupIdx].places = places;
+          aiLenses[dupIdx].visible = true;
+        } else {
+          aiLenses.unshift({
+            id: 'l' + Date.now(),
+            query: q,
+            label,
+            color: LENS_COLORS[aiLenses.length % LENS_COLORS.length],
+            visible: true,
+            places
+          });
+        }
+        document.getElementById('ai-disc-cache-tag').textContent = d.cached ? `⚡ Lens Cache` : `🔭 ${d.model || 'Lens'} + OSM`;
+        setVibeDeckOpen(false);
+        renderDiscoverList();
+        updateDiscoverMapLayer();
+        fitVisibleEntriesOnMap();
+        showToast(`${lang === 'zh' ? '🔭 已叠加透镜' : '🔭 Stacked lens'} "${label}" (+${places.length})`);
+      } catch (e) {
+        showToast(`⚠️ ${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = lang === 'zh' ? '🔭 叠加透镜' : '🔭 + Lens';
+      }
+    }
+
+    document.getElementById('btn-ai-lens-add').addEventListener('click', () => {
+      triggerInterestLens(document.getElementById('ai-lens-input').value);
+    });
+    document.getElementById('ai-lens-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); triggerInterestLens(e.target.value); }
+    });
+    document.querySelectorAll('.preset-lens-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = lang === 'zh' ? btn.dataset.qZh : btn.dataset.qEn;
+        const lbl = btn.dataset[lang];
+        document.getElementById('ai-lens-input').value = q;
+        if (document.getElementById('ai-disc-dest').value.trim()) {
+          triggerInterestLens(q, lbl);
+        } else {
+          document.getElementById('ai-disc-dest').focus();
+          showToast(lang === 'zh' ? '已填入兴趣透镜，请输入城市后点击叠加！' : 'Lens filled! Enter a city above and click + Lens');
+        }
+      });
+    });
+
     document.getElementById('btn-ai-disc-clear').addEventListener('click', () => {
       aiDiscoverPlaces = [];
+      aiLenses = [];
+      baseVisible = true;
       updateDiscoverMapLayer();
       document.getElementById('ai-tier-bar').classList.add('hidden');
       document.getElementById('ai-disc-list').innerHTML = '';
@@ -1673,7 +1938,9 @@
 
         // Also plot extracted spots immediately on the map discovery layer
         aiDiscoverPlaces = aiPastePlaces.map(p => ({ ...p, why: p.note || '' }));
+        baseVisible = true;
         aiMaxTier = 3;
+        renderDiscoverList();
         updateDiscoverMapLayer();
         if (aiDiscoverPlaces.length) {
           const b = new maplibregl.LngLatBounds();
