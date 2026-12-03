@@ -334,32 +334,11 @@
         <div id="saved-list" class="mt-2 space-y-1 max-h-44 overflow-y-auto custom-scroll"></div>
       </details>
 
-      <!-- Optional Shared Rail Overlays (All OFF by default -> <150ms load!) -->
-      <details class="rounded-lg bg-slate-800/55 border border-slate-700/80 p-2">
-        <summary class="cursor-pointer font-semibold text-sky-300 flex items-center justify-between select-none">
-          <span data-zh="🛤️ 按需叠加真实铁路网（辅助选站/订酒店）" data-en="🛤️ Optional Rail Overlays (Off by default)"></span>
-          <span class="text-[10px] text-slate-400">Lazy</span>
-        </summary>
-        <div class="mt-2 space-y-1 text-[11px]">
-          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-me" class="accent-amber-400" /><span data-zh="🇦🇪 中东 (迪拜/阿布扎比/多哈/沙特)" data-en="🇦🇪 Middle East Rail & Metro"></span></span><span id="ost-me" class="text-[10px] text-slate-400"></span></label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-sg" class="accent-emerald-400" /><span data-zh="🇸🇬 新加坡 MRT & KTM" data-en="🇸🇬 Singapore MRT & KTM"></span></span><span id="ost-sg" class="text-[10px] text-slate-400"></span></label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-ca" class="accent-red-400" /><span data-zh="🇺🇸 加州 (BART/Caltrain/LA Metro)" data-en="🇺🇸 California Rail & Metro"></span></span><span id="ost-ca" class="text-[10px] text-slate-400"></span></label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-cn" class="accent-rose-400" /><span data-zh="🇨🇳 全中国高铁网 (HSR)" data-en="🇨🇳 Whole China HSR"></span></span><span id="ost-cn" class="text-[10px] text-slate-400"></span></label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-us" class="accent-blue-400" /><span data-zh="🇺🇸 全美 Amtrak & Brightline" data-en="🇺🇸 Whole US Amtrak"></span></span><span id="ost-us" class="text-[10px] text-slate-400"></span></label>
-          <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-eu" class="accent-cyan-400" /><span data-zh="🇪🇺 欧洲高铁 (TGV/ICE/AVE/SBB)" data-en="🇪🇺 Europe High-Speed Rail"></span></span><span id="ost-eu" class="text-[10px] text-slate-400"></span></label>
-        </div>
-      </details>
-
-      <!-- Esri Basemap Switcher -->
-      <details class="rounded-lg bg-slate-800/55 border border-slate-700/80 p-2">
-        <summary class="cursor-pointer font-semibold text-slate-300 select-none" data-zh="🗺️ 底图切换（Esri 官方免 Key）" data-en="🗺️ Basemap Switcher (Esri Free)"></summary>
-        <div class="mt-2 grid grid-cols-2 gap-1 text-[11px]">
-          <button data-base="satHybrid" class="base-btn px-2 py-1 rounded border border-amber-500 bg-amber-500/20 text-left font-medium cursor-pointer" data-zh="🛰️ 卫星 + 标注" data-en="🛰️ Sat Hybrid"></button>
-          <button data-base="streets"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-900 text-left cursor-pointer" data-zh="🗺️ 详细街道图" data-en="🗺️ Street Map"></button>
-          <button data-base="dark"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-900 text-left cursor-pointer" data-zh="🌙 深色底图" data-en="🌙 Dark Gray"></button>
-          <button data-base="light"     class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-900 text-left cursor-pointer" data-zh="☀️ 浅色底图" data-en="☀️ Light Gray"></button>
-        </div>
-      </details>
+      <!-- Shortcut to Shared Rail Overlays / Labels / Basemap Popover -->
+      <button id="btn-open-layers-from-sb" type="button" class="w-full p-2.5 rounded-lg bg-slate-800/75 hover:bg-slate-700 border border-sky-500/40 text-sky-300 font-semibold flex items-center justify-between cursor-pointer text-[11px]">
+        <span data-zh="🛤️ 铁路网 / 地标标签 / 底图设置" data-en="🛤️ Rail Overlays / Labels / Basemap"></span>
+        <span>↗</span>
+      </button>
 
     </div>
   </aside>
@@ -368,13 +347,68 @@
     <a href="index.html" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200" title="Mode Chooser">🏠</a>
     <a href="global_rail_3d.html" class="px-2 py-1 rounded-lg bg-sky-700/80 hover:bg-sky-600 text-white font-medium" data-zh="🛰️ 实时探索" data-en="🛰️ Explorer"></a>
     <button id="btn-lang-mini" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-semibold text-amber-300 cursor-pointer">English</button>
+    <button id="btn-layers-toggle" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white font-semibold cursor-pointer border border-sky-500/40" data-zh="🛤️ 图层" data-en="🛤️ Layers"></button>
     <button id="btn-expand" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer" data-zh="🧳 路线规划" data-en="🧳 Route Planner"></button>
+  </div>
+
+  <!-- Floating Layers Popover: Landmarks + Label Pill Background + Regional Rail + Basemaps -->
+  <div id="layers-popover" class="hidden glass fixed top-[58px] right-3 w-[320px] max-h-[calc(100vh-80px)] overflow-y-auto custom-scroll z-30 rounded-xl p-3 shadow-2xl space-y-2.5 text-[11px]">
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-1.5">
+      <span class="font-bold text-sky-300 text-xs" data-zh="🛤️ 铁路网 · 地标标签 · 底图" data-en="🛤️ Rail · Landmark Labels · Basemap"></span>
+      <button id="btn-layers-close" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs cursor-pointer">✕</button>
+    </div>
+
+    <!-- Base Landmarks & Label Background Selector -->
+    <div class="space-y-1.5">
+      <div class="grid grid-cols-2 gap-1.5">
+        <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-900/80 border border-slate-700/80 cursor-pointer">
+          <input type="checkbox" id="chk-base-pins" checked class="accent-amber-400" />
+          <span data-zh="📍 基础地标/车站" data-en="📍 Landmarks"></span>
+        </label>
+        <div class="flex items-center justify-between gap-1 p-1.5 rounded bg-slate-900/80 border border-slate-700/80">
+          <label class="flex items-center gap-1 cursor-pointer min-w-0">
+            <input type="checkbox" id="chk-base-labels" checked class="accent-sky-400" />
+            <span class="truncate" data-zh="标签" data-en="Labels"></span>
+          </label>
+          <select id="sel-planner-label-bg" class="bg-slate-800 border border-slate-600/80 rounded px-1 py-0.5 text-[10px] text-slate-200 cursor-pointer shrink-0 focus:outline-none" title="Label background">
+            <option value="dark" data-zh="深色底" data-en="Dark"></option>
+            <option value="light" data-zh="浅色底" data-en="Light"></option>
+            <option value="amber" data-zh="醒目黄" data-en="Gold"></option>
+            <option value="none" data-zh="无背景" data-en="None"></option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regional Rail Network Overlays (Mideast ON by default non-blocking) -->
+    <div class="space-y-1">
+      <div class="text-[10px] font-semibold text-slate-400" data-zh="分区域真实铁路网（点击叠加辅助选站）" data-en="Regional Rail Networks (Overlay)"></div>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-me" checked class="accent-amber-400" /><span data-zh="🇦🇪 中东 (迪拜/阿布扎比/多哈/沙特)" data-en="🇦🇪 Middle East Rail & Metro"></span></span><span id="ost-me" class="text-[10px] text-slate-400"></span></label>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-sg" class="accent-emerald-400" /><span data-zh="🇸🇬 新加坡 MRT & KTM" data-en="🇸🇬 Singapore MRT & KTM"></span></span><span id="ost-sg" class="text-[10px] text-slate-400"></span></label>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-ca" class="accent-red-400" /><span data-zh="🇺🇸 加州 (BART/Caltrain/LA Metro)" data-en="🇺🇸 California Rail & Metro"></span></span><span id="ost-ca" class="text-[10px] text-slate-400"></span></label>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-cn" class="accent-rose-400" /><span data-zh="🇨🇳 全中国高铁网 (HSR)" data-en="🇨🇳 Whole China HSR"></span></span><span id="ost-cn" class="text-[10px] text-slate-400"></span></label>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-us" class="accent-blue-400" /><span data-zh="🇺🇸 全美 Amtrak & Brightline" data-en="🇺🇸 Whole US Amtrak"></span></span><span id="ost-us" class="text-[10px] text-slate-400"></span></label>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-eu" class="accent-cyan-400" /><span data-zh="🇪🇺 欧洲高铁 (TGV/ICE/AVE/SBB)" data-en="🇪🇺 Europe High-Speed Rail"></span></span><span id="ost-eu" class="text-[10px] text-slate-400"></span></label>
+      <label class="flex items-center justify-between p-1.5 rounded bg-slate-900/80 cursor-pointer"><span class="flex items-center gap-2"><input type="checkbox" id="ov-orm" class="accent-sky-400" /><span data-zh="🌐 OpenRailwayMap 全球铁路底图" data-en="🌐 OpenRailwayMap Global"></span></span><span class="text-[10px] text-slate-400">OSM</span></label>
+    </div>
+
+    <!-- Esri Basemap Switcher -->
+    <div class="space-y-1 pt-1 border-t border-slate-700/60">
+      <div class="text-[10px] font-semibold text-slate-400" data-zh="🗺️ 底图切换（Esri 官方免 Key）" data-en="🗺️ Basemap Switcher (Esri Free)"></div>
+      <div class="grid grid-cols-2 gap-1 text-[11px]">
+        <button data-base="satHybrid" class="base-btn px-2 py-1 rounded border border-amber-500 bg-amber-500/20 text-left font-medium cursor-pointer" data-zh="🛰️ 卫星 + 标注" data-en="🛰️ Sat Hybrid"></button>
+        <button data-base="streets"   class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-900 text-left cursor-pointer" data-zh="🗺️ 详细街道图" data-en="🗺️ Street Map"></button>
+        <button data-base="dark"      class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-900 text-left cursor-pointer" data-zh="🌙 深色底图" data-en="🌙 Dark Gray"></button>
+        <button data-base="light"     class="base-btn px-2 py-1 rounded border border-slate-700 bg-slate-900 text-left cursor-pointer" data-zh="☀️ 浅色底图" data-en="☀️ Light Gray"></button>
+      </div>
+    </div>
   </div>
 
   <script>
     // ==============================
     // 1. CONFIG, STATE & STORAGE KEYS (SHARED ORIGIN WITH EXPLORER)
     // ==============================
+    const API_BASE = (location.protocol === 'file:') ? 'http://127.0.0.1:8000' : '';
     const AFFILIATE_CONFIG = {
       tripAllianceId: '', // Fill after Trip.com Affiliate approval when publishing on GitHub/Web
       tripSid: ''
@@ -382,6 +416,16 @@
     const TRIP_KEY  = 'global_rail_trip_v1';
     const SAVED_KEY = 'global_rail_saved_places';
     const LANG_KEY  = 'global_rail_lang';
+
+    function formatNetErr(err) {
+      const msg = String(err && err.message ? err.message : err || '');
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        return lang === 'zh'
+          ? '无法连接后端 127.0.0.1:8000，请确认 server.py 正在运行后重试'
+          : 'Cannot reach backend 127.0.0.1:8000 — ensure server.py is running';
+      }
+      return msg || 'Request failed';
+    }
 
     const DAY_COLORS = ['#38bdf8', '#f59e0b', '#10b981', '#f43f5e', '#a78bfa', '#22d3ee'];
     const CAT_ICONS  = { sight: '🏛️', station: '🚆', hotel: '🏨', airport: '✈️', food: '🍽️' };
@@ -623,15 +667,99 @@
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 160, unit: 'metric' }), 'bottom-left');
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 160, unit: 'imperial' }), 'bottom-left');
 
+    function createLabelBgImage(fillStyle, strokeStyle) {
+      const w = 64, h = 40, r = 10, pad = 2;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(w - pad - r, pad);
+      ctx.quadraticCurveTo(w - pad, pad, w - pad, pad + r);
+      ctx.lineTo(w - pad, h - pad - r);
+      ctx.quadraticCurveTo(w - pad, h - pad, w - pad - r, h - pad);
+      ctx.lineTo(pad + r, h - pad);
+      ctx.quadraticCurveTo(pad, h - pad, pad, h - pad - r);
+      ctx.lineTo(pad, pad + r);
+      ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = strokeStyle;
+      ctx.stroke();
+      return ctx.getImageData(0, 0, w, h);
+    }
+
+    const LABEL_BG_STYLES = {
+      none:  { icon: 'lbl-bg-dark',  iconOpacity: 0, textColor: '#ffffff', haloColor: '#020617',                 haloWidth: 1.8 },
+      dark:  { icon: 'lbl-bg-dark',  iconOpacity: 1, textColor: '#f8fafc', haloColor: 'rgba(2, 6, 23, 0.4)',     haloWidth: 0.6 },
+      light: { icon: 'lbl-bg-light', iconOpacity: 1, textColor: '#0f172a', haloColor: 'rgba(255, 255, 255, 0.5)', haloWidth: 0.4 },
+      amber: { icon: 'lbl-bg-amber', iconOpacity: 1, textColor: '#0f172a', haloColor: 'rgba(254, 243, 199, 0.4)', haloWidth: 0.4 }
+    };
+    let plannerLabelBgMode = localStorage.getItem('global_rail_label_bg') || 'dark';
+    if (!LABEL_BG_STYLES[plannerLabelBgMode]) plannerLabelBgMode = 'dark';
+
+    function applyPlannerLabelBg(mode) {
+      if (!LABEL_BG_STYLES[mode]) mode = 'dark';
+      plannerLabelBgMode = mode;
+      localStorage.setItem('global_rail_label_bg', mode);
+      const sel = document.getElementById('sel-planner-label-bg');
+      if (sel) sel.value = mode;
+      const cfg = LABEL_BG_STYLES[mode];
+      ['base-landmarks-lbl', 'ai-discover-lbl'].forEach(lid => {
+        if (!map.getLayer(lid)) return;
+        map.setLayoutProperty(lid, 'icon-image', cfg.icon);
+        map.setPaintProperty(lid, 'icon-opacity', cfg.iconOpacity);
+        map.setPaintProperty(lid, 'text-color', lid === 'ai-discover-lbl' && mode === 'none' ? '#fde68a' : cfg.textColor);
+        map.setPaintProperty(lid, 'text-halo-color', cfg.haloColor);
+        map.setPaintProperty(lid, 'text-halo-width', cfg.haloWidth);
+      });
+    }
+
     function initPlannerLayers() {
       if (mapReady) return;
       mapReady = true;
-      // Sources & Layers for Trip Polylines & Numbered Stop Markers
-      if (!map.getSource('trip-lines-solid'))  map.addSource('trip-lines-solid',  { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      if (!map.getSource('trip-lines-flight')) map.addSource('trip-lines-flight', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      if (!map.getSource('ai-discover-source')) map.addSource('ai-discover-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      if (!map.getSource('trip-stops'))        map.addSource('trip-stops',        { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 
+      if (!map.hasImage('lbl-bg-dark')) {
+        map.addImage('lbl-bg-dark', createLabelBgImage('rgba(15, 23, 42, 0.88)', 'rgba(56, 189, 248, 0.85)'), { pixelRatio: 2, stretchX: [[16, 48]], stretchY: [[14, 26]], content: [10, 6, 54, 34] });
+      }
+      if (!map.hasImage('lbl-bg-light')) {
+        map.addImage('lbl-bg-light', createLabelBgImage('rgba(248, 250, 252, 0.93)', 'rgba(71, 85, 105, 0.85)'), { pixelRatio: 2, stretchX: [[16, 48]], stretchY: [[14, 26]], content: [10, 6, 54, 34] });
+      }
+      if (!map.hasImage('lbl-bg-amber')) {
+        map.addImage('lbl-bg-amber', createLabelBgImage('rgba(251, 191, 36, 0.93)', 'rgba(15, 23, 42, 0.85)'), { pixelRatio: 2, stretchX: [[16, 48]], stretchY: [[14, 26]], content: [10, 6, 54, 34] });
+      }
+
+      // OpenRailwayMap & Base Landmarks + Trip Sources
+      if (!map.getSource('orm-tiles')) {
+        map.addSource('orm-tiles', { type: 'raster', tiles: ['https://a.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19 });
+      }
+      if (!map.getSource('trip-lines-solid'))   map.addSource('trip-lines-solid',   { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!map.getSource('trip-lines-flight'))  map.addSource('trip-lines-flight',  { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!map.getSource('base-landmarks'))     map.addSource('base-landmarks',     {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: CURATED_SPOTS.map((s, idx) => ({
+            type: 'Feature',
+            properties: {
+              idx,
+              name: s.name,
+              category: s.category || 'sight',
+              col: s.category === 'station' ? '#10b981' : (s.category === 'airport' ? '#0284c7' : (s.category === 'hotel' ? '#a78bfa' : '#f59e0b'))
+            },
+            geometry: { type: 'Point', coordinates: [s.lon, s.lat] }
+          }))
+        }
+      });
+      if (!map.getSource('ai-discover-source')) map.addSource('ai-discover-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!map.getSource('trip-stops'))         map.addSource('trip-stops',         { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+
+      if (!map.getLayer('ov-orm-layer')) {
+        const ormChk = document.getElementById('ov-orm');
+        map.addLayer({ id: 'ov-orm-layer', type: 'raster', source: 'orm-tiles', layout: { visibility: ormChk && ormChk.checked ? 'visible' : 'none' }, paint: { 'raster-opacity': 0.82 } });
+      }
       if (!map.getLayer('trip-lines-solid')) {
         map.addLayer({
           id: 'trip-lines-solid', type: 'line', source: 'trip-lines-solid',
@@ -644,6 +772,30 @@
           id: 'trip-lines-flight', type: 'line', source: 'trip-lines-flight',
           layout: { 'line-cap': 'round' },
           paint: { 'line-color': '#e879f9', 'line-width': 3.2, 'line-dasharray': [3, 2.5], 'line-opacity': 0.92 }
+        });
+      }
+      if (!map.getLayer('base-landmarks-dots')) {
+        map.addLayer({
+          id: 'base-landmarks-dots', type: 'circle', source: 'base-landmarks',
+          paint: { 'circle-radius': 6.5, 'circle-color': ['get', 'col'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.8 }
+        });
+      }
+      if (!map.getLayer('base-landmarks-lbl')) {
+        map.addLayer({
+          id: 'base-landmarks-lbl', type: 'symbol', source: 'base-landmarks',
+          layout: {
+            'icon-image': 'lbl-bg-dark',
+            'icon-text-fit': 'both',
+            'icon-text-fit-padding': [2, 6, 2, 6],
+            'icon-allow-overlap': false,
+            'text-font': ['Noto Sans Regular'],
+            'text-field': ['get', 'name'],
+            'text-size': 10.5,
+            'text-offset': [0, -1.25],
+            'text-anchor': 'bottom',
+            'text-allow-overlap': false
+          },
+          paint: { 'icon-opacity': 1, 'text-color': '#f8fafc', 'text-halo-color': 'rgba(2, 6, 23, 0.4)', 'text-halo-width': 0.6 }
         });
       }
       if (!map.getLayer('ai-discover-circle')) {
@@ -661,8 +813,19 @@
       if (!map.getLayer('ai-discover-lbl')) {
         map.addLayer({
           id: 'ai-discover-lbl', type: 'symbol', source: 'ai-discover-source',
-          layout: { 'text-font': ['Noto Sans Regular'], 'text-field': ['get', 'name'], 'text-size': 10.5, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-allow-overlap': false },
-          paint: { 'text-color': '#fde68a', 'text-halo-color': '#020617', 'text-halo-width': 1.8 }
+          layout: {
+            'icon-image': 'lbl-bg-dark',
+            'icon-text-fit': 'both',
+            'icon-text-fit-padding': [2, 5, 2, 5],
+            'icon-allow-overlap': false,
+            'text-font': ['Noto Sans Regular'],
+            'text-field': ['get', 'name'],
+            'text-size': 10.5,
+            'text-offset': [0, 1.3],
+            'text-anchor': 'top',
+            'text-allow-overlap': false
+          },
+          paint: { 'icon-opacity': 1, 'text-color': '#f8fafc', 'text-halo-color': 'rgba(2, 6, 23, 0.4)', 'text-halo-width': 0.6 }
         });
       }
       if (!map.getLayer('trip-stops-circle')) {
@@ -721,10 +884,38 @@
         new maplibregl.Popup().setLngLat(coords).setDOMContent(box).addTo(map);
       });
 
+      ['base-landmarks-dots', 'base-landmarks-lbl'].forEach(lid => {
+        map.on('mouseenter', lid, () => { if (!pickMode) map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', lid, () => { if (!pickMode) map.getCanvas().style.cursor = ''; });
+        map.on('click', lid, e => {
+          if (pickMode) return;
+          const p = e.features[0].properties;
+          const coords = e.features[0].geometry.coordinates.slice();
+          const box = document.createElement('div');
+          box.style.fontSize = '11.5px';
+          box.innerHTML = `<div style="font-size:10px;color:#38bdf8;font-weight:700;">${CAT_ICONS[p.category] || '📍'} ${(p.category || 'sight').toUpperCase()}</div><div style="font-weight:700;margin-top:2px;">${escHtml(p.name)}</div><button class="pop-add-base" style="margin-top:6px;padding:3px 8px;border-radius:6px;background:#d97706;color:#fff;font-weight:600;font-size:10.5px;cursor:pointer;border:none;">+ ${lang === 'zh' ? '加入当前日程' : 'Add to Day'}</button>`;
+          box.querySelector('.pop-add-base').onclick = () => addStopToActiveDay(p.name, coords[1], coords[0], p.category || 'sight', '');
+          new maplibregl.Popup().setLngLat(coords).setDOMContent(box).addTo(map);
+        });
+      });
+
+      applyPlannerLabelBg(plannerLabelBgMode);
+      const pinChk = document.getElementById('chk-base-pins');
+      const lblChk = document.getElementById('chk-base-labels');
+      if (pinChk && map.getLayer('base-landmarks-dots')) map.setLayoutProperty('base-landmarks-dots', 'visibility', pinChk.checked ? 'visible' : 'none');
+      if (lblChk && map.getLayer('base-landmarks-lbl')) map.setLayoutProperty('base-landmarks-lbl', 'visibility', lblChk.checked ? 'visible' : 'none');
+
       updateMapSources();
       if (typeof syncTripLayerVisibility === 'function') syncTripLayerVisibility();
       if (typeof updateDiscoverMapLayer === 'function') updateDiscoverMapLayer();
       if (!document.getElementById('sidebar').classList.contains('hidden')) fitTripBounds();
+
+      requestAnimationFrame(() => setTimeout(() => {
+        ['ov-me', 'ov-sg', 'ov-ca', 'ov-cn', 'ov-us', 'ov-eu'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el && el.checked) el.dispatchEvent(new Event('change'));
+        });
+      }, 0));
     }
 
     map.on('style.load', initPlannerLayers);
@@ -1190,15 +1381,23 @@
     // ==============================
     // 8. OPTIONAL LAZY-LOADED SHARED RAIL OVERLAYS & BASEMAPS
     // ==============================
+    const scriptPromises = new Map();
     function loadScriptOnce(src, globalKey) {
-      return new Promise((resolve, reject) => {
-        if (window[globalKey]) return resolve(window[globalKey]);
+      if (window[globalKey]) return Promise.resolve(window[globalKey]);
+      if (scriptPromises.has(src)) return scriptPromises.get(src);
+      const p = new Promise((resolve, reject) => {
         const sc = document.createElement('script');
         sc.src = src;
-        sc.onload = () => window[globalKey] ? resolve(window[globalKey]) : reject(new Error('Missing ' + globalKey));
-        sc.onerror = () => reject(new Error('Failed ' + src));
+        sc.async = true;
+        sc.onload = () => {
+          if (window[globalKey]) resolve(window[globalKey]);
+          else { scriptPromises.delete(src); reject(new Error('Missing ' + globalKey)); }
+        };
+        sc.onerror = () => { scriptPromises.delete(src); reject(new Error('Failed ' + src)); };
         document.head.appendChild(sc);
       });
+      scriptPromises.set(src, p);
+      return p;
     }
 
     function addOverlayLines(id, segs, colorFn) {
@@ -1243,6 +1442,39 @@
     bindOverlay('ov-cn', 'ost-cn', 'ov-cn-rail', 'gis_china_rail.js', 'CHINA_RAIL_DATA', d => d.hsr, () => '#f43f5e');
     bindOverlay('ov-us', 'ost-us', 'ov-us-rail', 'gis_us_rail.js', 'US_RAIL_DATA', d => d.amtrak, () => '#38bdf8');
     bindOverlay('ov-eu', 'ost-eu', 'ov-eu-rail', 'gis_europe_rail.js', 'EUROPE_RAIL_DATA', d => d.hsr, () => '#22d3ee');
+
+    // Layers Popover, Base Landmarks, Label Pill Selector & OpenRailwayMap Bindings
+    const layersPop = document.getElementById('layers-popover');
+    document.getElementById('btn-layers-toggle').addEventListener('click', () => layersPop.classList.toggle('hidden'));
+    document.getElementById('btn-layers-close').addEventListener('click', () => layersPop.classList.add('hidden'));
+    document.getElementById('btn-open-layers-from-sb').addEventListener('click', () => layersPop.classList.toggle('hidden'));
+
+    document.getElementById('chk-base-pins').addEventListener('change', e => {
+      if (mapReady && map.getLayer('base-landmarks-dots')) {
+        map.setLayoutProperty('base-landmarks-dots', 'visibility', e.target.checked ? 'visible' : 'none');
+      }
+    });
+    document.getElementById('chk-base-labels').addEventListener('change', e => {
+      if (mapReady && map.getLayer('base-landmarks-lbl')) {
+        map.setLayoutProperty('base-landmarks-lbl', 'visibility', e.target.checked ? 'visible' : 'none');
+      }
+      document.getElementById('sel-planner-label-bg')?.classList.toggle('opacity-50', !e.target.checked);
+    });
+    document.getElementById('sel-planner-label-bg').value = plannerLabelBgMode;
+    document.getElementById('sel-planner-label-bg').addEventListener('change', e => {
+      applyPlannerLabelBg(e.target.value);
+      const chk = document.getElementById('chk-base-labels');
+      if (chk && !chk.checked) {
+        chk.checked = true;
+        if (mapReady && map.getLayer('base-landmarks-lbl')) map.setLayoutProperty('base-landmarks-lbl', 'visibility', 'visible');
+        e.target.classList.remove('opacity-50');
+      }
+    });
+    document.getElementById('ov-orm').addEventListener('change', e => {
+      if (mapReady && map.getLayer('ov-orm-layer')) {
+        map.setLayoutProperty('ov-orm-layer', 'visibility', e.target.checked ? 'visible' : 'none');
+      }
+    });
 
     const BASE_VIS = {
       satHybrid: ['base-sat', 'base-labels'],
@@ -1356,10 +1588,12 @@
       }
     }
 
-    async function fetchAiStatus() {
+    async function fetchAiStatus(retryCount = 0) {
+      const badge = document.getElementById('ai-model-badge');
+      const dot = document.getElementById('ai-status-dot');
       try {
-        const r = await fetch('/api/ai/status');
-        if (!r.ok) return;
+        const r = await fetch(`${API_BASE}/api/ai/status`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const d = await r.json();
         aiProvidersInfo = d.providers || {};
         const sel = document.getElementById('ai-provider-select');
@@ -1367,7 +1601,14 @@
           sel.value = d.default_provider;
         }
         updateAiProviderBadge();
-      } catch (_) {}
+      } catch (_) {
+        if (badge) {
+          badge.textContent = retryCount < 4 ? 'Reconnecting...' : 'Offline';
+          badge.className = 'text-[9.5px] px-1.5 py-0.5 rounded bg-slate-800 border border-amber-500/40 text-amber-300 truncate max-w-[125px]';
+        }
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+        if (retryCount < 4) setTimeout(() => fetchAiStatus(retryCount + 1), 2500);
+      }
     }
     document.getElementById('ai-provider-select').addEventListener('change', updateAiProviderBadge);
 
@@ -1500,7 +1741,7 @@
       sendBtn.disabled = true;
       sendBtn.textContent = '...';
       try {
-        const r = await fetch('/api/ai/chat', {
+        const r = await fetch(`${API_BASE}/api/ai/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1520,7 +1761,7 @@
         aiChatHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: d.reply });
         appendChatBubble('assistant', d.reply, d.action || null);
       } catch (e) {
-        appendChatBubble('assistant', `⚠️ Network error: ${e.message}`);
+        appendChatBubble('assistant', `⚠️ ${formatNetErr(e)}`);
       } finally {
         sendBtn.disabled = false;
         sendBtn.textContent = lang === 'zh' ? '发送' : 'Send';
@@ -1754,7 +1995,7 @@
       btn.disabled = true;
       btn.textContent = '...';
       try {
-        const r = await fetch('/api/ai/discover', {
+        const r = await fetch(`${API_BASE}/api/ai/discover`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1787,7 +2028,8 @@
           map.flyTo({ center: d.center, zoom: 11.5, duration: 900 });
         }
       } catch (e) {
-        showToast(`⚠️ ${e.message}`);
+        showToast(`⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
       } finally {
         btn.disabled = false;
         btn.textContent = lang === 'zh' ? '✨ AI 发现' : '✨ Discover';
@@ -1808,7 +2050,7 @@
           ...aiDiscoverPlaces.map(p => p.name),
           ...aiLenses.flatMap(l => l.places.map(p => p.name))
         ];
-        const r = await fetch('/api/ai/lens', {
+        const r = await fetch(`${API_BASE}/api/ai/lens`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1845,7 +2087,8 @@
         fitVisibleEntriesOnMap();
         showToast(`${lang === 'zh' ? '🔭 已叠加透镜' : '🔭 Stacked lens'} "${label}" (+${places.length})`);
       } catch (e) {
-        showToast(`⚠️ ${e.message}`);
+        showToast(`⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
       } finally {
         btn.disabled = false;
         btn.textContent = lang === 'zh' ? '🔭 叠加透镜' : '🔭 + Lens';
@@ -1917,7 +2160,7 @@
       btn.disabled = true;
       btn.textContent = '...';
       try {
-        const r = await fetch('/api/ai/extract_places', {
+        const r = await fetch(`${API_BASE}/api/ai/extract_places`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1949,7 +2192,8 @@
           map.fitBounds(b, { padding: { top: 80, bottom: 70, left: 430, right: rPad }, maxZoom: 13, duration: 950 });
         }
       } catch (e) {
-        showToast(`⚠️ ${e.message}`);
+        showToast(`⚠️ ${formatNetErr(e)}`);
+        fetchAiStatus();
       } finally {
         btn.disabled = false;
         btn.textContent = lang === 'zh' ? '🔍 AI 提取并标注地图' : '🔍 Extract & Plot on Map';
